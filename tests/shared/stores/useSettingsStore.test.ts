@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_LANGUAGE } from "@/app/i18n";
+import { DEFAULT_LANGUAGE } from "@/shared/lib/languages";
 import { DEFAULT_SHORTCUTS } from "@/shared/lib/shortcuts";
 import {
   DEFAULT_APPEARANCE_SETTINGS,

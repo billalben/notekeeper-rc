@@ -24,8 +24,9 @@ const scheduleRehydrate = (): void => {
 /**
  * Keep this tab's note store in sync with writes made by other tabs. `storage`
  * events never fire in the tab that performed the write, so this cannot loop.
- * The store's custom `merge` preserves the local active notebook when it still
- * exists, which keeps navigation stable while notes update underneath it.
+ * The store's custom `merge` reconciles notes by `updatedOn`, so concurrent
+ * edits to different notes are not overwritten, and preserves the local active
+ * notebook while it still exists so navigation stays stable.
  */
 export const subscribeToNoteStoreSync = (): (() => void) => {
   if (typeof window === "undefined") return () => {};

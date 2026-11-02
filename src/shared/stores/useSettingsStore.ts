@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { DEFAULT_LANGUAGE, type Language } from "@/app/i18n";
+import { DEFAULT_LANGUAGE, type Language } from "@/shared/lib/languages";
 import {
   DEFAULT_SHORTCUTS,
   normalizeChord,

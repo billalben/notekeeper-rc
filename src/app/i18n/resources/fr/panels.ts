@@ -85,6 +85,9 @@ export const stats = {
   storageUnavailable:
     "Les informations de stockage ne sont pas disponibles dans ce navigateur.",
   storageUsed: "Stockage utilisé",
+  storagePersisted: "Protégé contre l'éviction",
+  storageNotPersisted: "Stockage au mieux",
+  siteStorage: "{{size}} sur {{quota}} de stockage navigateur utilisés",
   today: "Aujourd'hui",
   emptyOne: "1 carnet est vide : {{list}}.",
   emptyOther: "{{count}} carnets sont vides : {{list}}.",

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import i18n, { directionFor, loadLanguage } from "@/app/i18n";
+import i18n, { loadLanguage } from "@/app/i18n";
+import { directionFor } from "@/shared/lib/languages";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 
 /**

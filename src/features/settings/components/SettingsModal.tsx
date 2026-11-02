@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import { useActionHotkey } from "@/features/shortcuts/hooks/useActionHotkey";
+import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { useUIStore } from "@/shared/stores/useUIStore";
 import type { SettingsSection } from "@/shared/types";

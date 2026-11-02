@@ -165,6 +165,9 @@ pnpm test:coverage:ui
 pnpm format:check
 pnpm format
 
+# Enforce the app → features → shared dependency direction
+pnpm arch:check
+
 # Find unused files, exports, and dependencies
 pnpm knip
 

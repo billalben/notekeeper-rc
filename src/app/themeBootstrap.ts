@@ -1,4 +1,4 @@
-import { directionFor, isLanguage } from "@/app/i18n/languages";
+import { directionFor, isLanguage } from "@/shared/lib/languages";
 import { applyAccentToRoot } from "@/shared/lib/accent";
 import {
   ACCENT_SELECTIONS,

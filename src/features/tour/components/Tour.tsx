@@ -6,7 +6,7 @@ import {
   type EventData,
   type Options,
 } from "react-joyride";
-import { wasLaunchedWithIntent } from "@/app/launchIntent";
+import { wasLaunchedWithIntent } from "@/shared/lib/launchIntent";
 import { buildTourSteps } from "@/features/tour/lib/steps";
 import type { AppearanceSettings } from "@/shared/stores/settings/types";
 import { useNoteStore } from "@/shared/stores/useNoteStore";

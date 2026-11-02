@@ -1,4 +1,8 @@
-import { DEFAULT_LANGUAGE, isLanguage, type Language } from "@/app/i18n";
+import {
+  DEFAULT_LANGUAGE,
+  isLanguage,
+  type Language,
+} from "@/shared/lib/languages";
 import { normalizeHexColor } from "@/shared/lib/accent";
 import {
   TRASH_RETENTION_OPTIONS,

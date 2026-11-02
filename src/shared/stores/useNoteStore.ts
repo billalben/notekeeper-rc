@@ -28,6 +28,7 @@ import {
   removeExpired,
   withDefaults,
 } from "./notes/persistence";
+import { reconcileNotebooks } from "./notes/reconcile";
 import { createLocalStorage, isQuotaExceededError } from "./persistStorage";
 import { toast } from "./useToastStore";
 
@@ -590,10 +591,18 @@ export const useNoteStore = create<NoteStore>()(
             }
           | undefined;
         const merged = { ...currentState, ...persisted };
-        const mergedNotebooks = Array.isArray(merged.notebooks)
+        const persistedNotebooks = Array.isArray(merged.notebooks)
           ? merged.notebooks
           : currentState.notebooks;
+        const { notebooks: mergedNotebooks, localWinningNotes } =
+          reconcileNotebooks(currentState.notebooks, persistedNotebooks);
         merged.notebooks = mergedNotebooks;
+        merged.tags = sortTags(
+          mergeTags(
+            Array.isArray(merged.tags) ? merged.tags : currentState.tags,
+            localWinningNotes.flatMap((note) => note.tags),
+          ),
+        );
 
         // External rehydration should not pull the user into another tab's
         // notebook. Keep the local selection while it is still valid.

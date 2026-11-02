@@ -115,6 +115,49 @@ describe("note store rehydration", () => {
     expect(useNoteStore.getState().activeNotebookId).toBe("local");
   });
 
+  it("keeps concurrent edits to different notes from both tabs", async () => {
+    useNoteStore.setState({
+      notebooks: [
+        makeNotebook({
+          id: "nb",
+          notes: [
+            makeNote({
+              id: "a",
+              title: "Local A",
+              updatedOn: 20,
+              tags: ["local"],
+            }),
+            makeNote({ id: "b", title: "Local B", updatedOn: 10 }),
+          ],
+        }),
+      ],
+      activeNotebookId: "nb",
+      revisions: {},
+    });
+
+    writeStore({
+      notebooks: [
+        makeNotebook({
+          id: "nb",
+          notes: [
+            makeNote({ id: "a", title: "Remote A", updatedOn: 10 }),
+            makeNote({ id: "b", title: "Remote B", updatedOn: 20 }),
+          ],
+        }),
+      ],
+      tags: ["remote"],
+      activeNotebookId: "nb",
+      revisions: {},
+    });
+
+    await useNoteStore.persist.rehydrate();
+
+    const notes = useNoteStore.getState().notebooks[0].notes;
+    expect(notes.find((note) => note.id === "a")?.title).toBe("Local A");
+    expect(notes.find((note) => note.id === "b")?.title).toBe("Remote B");
+    expect(useNoteStore.getState().tags).toEqual(["local", "remote"]);
+  });
+
   it("uses the persisted notebook when the local one is gone", async () => {
     useNoteStore.setState({
       notebooks: [makeNotebook({ id: "local" })],

@@ -106,6 +106,7 @@ export const toasts = {
   importFailed: "Impossible d'importer les notes",
   importFailedDesc:
     "Le fichier sélectionné n'est pas une sauvegarde Notekeeper valide.",
+  importFailedIssue: "Problème à {{path}} : {{message}}",
   importEmpty: "Rien à importer",
   importEmptyDesc: "Cette sauvegarde ne contient aucun carnet.",
   appearanceReset: "Apparence réinitialisée",

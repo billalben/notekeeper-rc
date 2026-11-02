@@ -1,7 +1,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { downloadBackupFile, downloadNotebookFile } from "@/shared/lib/export";
-import { parseBackupFile } from "@/shared/lib/import";
+import { BackupParseError, parseBackupFile } from "@/shared/lib/import";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import {
   useSettingsStore,
@@ -77,9 +77,17 @@ export const BackupPanel = () => {
       toast.success(t("toasts.importSuccess", { count: counts.notes }), {
         description: t("toasts.importSuccessDesc"),
       });
-    } catch {
+    } catch (error) {
+      const issue =
+        error instanceof BackupParseError ? error.issues[0] : undefined;
+
       toast.error(t("toasts.importFailed"), {
-        description: t("toasts.importFailedDesc"),
+        description: issue
+          ? t("toasts.importFailedIssue", {
+              path: issue.path,
+              message: issue.message,
+            })
+          : t("toasts.importFailedDesc"),
       });
     } finally {
       setIsImporting(false);

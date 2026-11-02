@@ -1,6 +1,11 @@
 import type { Note, Notebook } from "@/shared/types";
 import { generateID } from "@/shared/lib/id";
-import { EXPORT_APP, type ExportFile } from "@/shared/lib/export";
+import {
+  importFileSchema,
+  type ImportFile,
+  type ImportNote,
+  type ImportNotebook,
+} from "@/shared/lib/backupSchema";
 import {
   collectTags,
   mergeTags,
@@ -14,28 +19,29 @@ export interface ImportedBackup {
   tags: string[];
 }
 
+export interface BackupIssue {
+  path: string;
+  message: string;
+}
+
 /** Thrown when a selected file is not a recognizable Notekeeper backup. */
 export class BackupParseError extends Error {
-  constructor(message = "Unrecognized backup format") {
+  readonly issues: BackupIssue[];
+
+  constructor(
+    message = "Unrecognized backup format",
+    issues: BackupIssue[] = [],
+  ) {
     super(message);
     this.name = "BackupParseError";
+    this.issues = issues;
   }
 }
 
-const asString = (value: unknown, fallback = ""): string =>
-  typeof value === "string" ? value : fallback;
-
-const asTimestamp = (value: unknown, fallback: number): number =>
-  typeof value === "number" && Number.isFinite(value) ? value : fallback;
-
-const asNullableTimestamp = (value: unknown): number | null =>
-  typeof value === "number" && Number.isFinite(value) ? value : null;
-
-const asTags = (value: unknown): string[] => {
-  if (!Array.isArray(value)) return [];
+/** Normalize validated tag strings, dropping blanks and case-insensitive dupes. */
+const normalizeTags = (values: string[]): string[] => {
   const tags: string[] = [];
-  for (const raw of value) {
-    if (typeof raw !== "string") continue;
+  for (const raw of values) {
     const tag = normalizeTag(raw);
     if (tag && !tags.some((item) => item.toLowerCase() === tag.toLowerCase())) {
       tags.push(tag);
@@ -45,38 +51,52 @@ const asTags = (value: unknown): string[] => {
 };
 
 /** Build a fresh note, discarding the source ID and reviving any fields. */
-const importNote = (raw: unknown, notebookId: string): Note => {
-  const note = (raw ?? {}) as Record<string, unknown>;
-  const postedOn = asTimestamp(note.postedOn, Date.now());
+const importNote = (note: ImportNote, notebookId: string): Note => {
+  const postedOn = note.postedOn ?? Date.now();
 
   return {
     id: generateID(),
     notebookId,
-    title: asString(note.title),
-    text: asString(note.text),
-    tags: asTags(note.tags),
+    title: note.title,
+    text: note.text,
+    tags: normalizeTags(note.tags),
     postedOn,
-    updatedOn: asTimestamp(note.updatedOn, postedOn),
+    updatedOn: note.updatedOn ?? postedOn,
     deletedAt: null,
-    archivedAt: asNullableTimestamp(note.archivedAt),
-    pinned: note.pinned === true,
-    favorite: note.favorite === true,
+    archivedAt: note.archivedAt,
+    pinned: note.pinned,
+    favorite: note.favorite,
   };
 };
 
-const importNotebook = (raw: unknown): Notebook => {
-  const notebook = (raw ?? {}) as Record<string, unknown>;
+const importNotebook = (notebook: ImportNotebook): Notebook => {
   const id = generateID();
-  const notes = Array.isArray(notebook.notes) ? notebook.notes : [];
-  const name = asString(notebook.name).trim();
+  const name = notebook.name.trim();
 
   return {
     id,
     name: (name || "Untitled").slice(0, MAX_NOTEBOOK_NAME_LENGTH),
-    notes: notes.map((note) => importNote(note, id)),
+    notes: notebook.notes.map((note) => importNote(note, id)),
     deletedAt: null,
-    pinned: notebook.pinned === true,
+    pinned: notebook.pinned,
   };
+};
+
+const toBackupError = (result: {
+  error: { issues: { path: PropertyKey[]; message: string }[] };
+}): BackupParseError => {
+  const issues = result.error.issues.map((issue) => ({
+    path: issue.path.length > 0 ? issue.path.join(".") : "(root)",
+    message: issue.message,
+  }));
+  const first = issues[0];
+
+  return new BackupParseError(
+    first
+      ? `Invalid backup at ${first.path}: ${first.message}`
+      : "Unrecognized backup format",
+    issues,
+  );
 };
 
 /**
@@ -93,20 +113,14 @@ export const parseBackupFile = (text: string): ImportedBackup => {
     throw new BackupParseError("Backup is not valid JSON");
   }
 
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new BackupParseError("Backup is not an object");
-  }
+  const result = importFileSchema.safeParse(parsed);
+  if (!result.success) throw toBackupError(result);
 
-  const file = parsed as Partial<ExportFile>;
-  if (file.app !== EXPORT_APP || !Array.isArray(file.notebooks)) {
-    throw new BackupParseError("Unrecognized backup format");
-  }
-
-  const notebooks = file.notebooks
-    .filter((notebook) => notebook !== null && typeof notebook === "object")
-    .map(importNotebook);
-
-  const tags = sortTags(mergeTags(collectTags(notebooks), asTags(file.tags)));
+  const file: ImportFile = result.data;
+  const notebooks = file.notebooks.map(importNotebook);
+  const tags = sortTags(
+    mergeTags(collectTags(notebooks), normalizeTags(file.tags)),
+  );
 
   return { notebooks, tags };
 };

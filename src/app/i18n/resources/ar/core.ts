@@ -119,6 +119,7 @@ export const toasts = {
   importSuccessDesc: "أُضيفت الدفاتر المستوردة إلى مكتبتك.",
   importFailed: "تعذّر استيراد الملاحظات",
   importFailedDesc: "الملف المحدد ليس نسخة احتياطية صالحة من Notekeeper.",
+  importFailedIssue: "مشكلة في {{path}}: {{message}}",
   importEmpty: "لا شيء للاستيراد",
   importEmptyDesc: "لا تحتوي هذه النسخة الاحتياطية على أي دفاتر.",
   appearanceReset: "أُعيد تعيين المظهر",

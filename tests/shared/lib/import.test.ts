@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { BackupParseError, parseBackupFile } from "@/shared/lib/import";
+import {
+  BackupParseError,
+  parseBackupFile,
+  type BackupIssue,
+} from "@/shared/lib/import";
 
 const backupFile = (overrides: Record<string, unknown> = {}) => ({
   app: "notekeeper",
@@ -9,6 +13,16 @@ const backupFile = (overrides: Record<string, unknown> = {}) => ({
   tags: [],
   ...overrides,
 });
+
+const parseError = (text: string): BackupParseError => {
+  try {
+    parseBackupFile(text);
+  } catch (error) {
+    if (error instanceof BackupParseError) return error;
+    throw error;
+  }
+  throw new Error("expected parseBackupFile to throw");
+};
 
 describe("parseBackupFile", () => {
   it("imports notebooks and notes, regenerating every id", () => {
@@ -96,7 +110,7 @@ describe("parseBackupFile", () => {
                   id: "n",
                   title: "T",
                   text: undefined,
-                  tags: ["#Work", "work", "home", 42],
+                  tags: ["#Work", "work", "home"],
                 },
               ],
             },
@@ -117,6 +131,48 @@ describe("parseBackupFile", () => {
     expect(note.archivedAt).toBeNull();
     expect(note.updatedOn).toBe(note.postedOn);
     expect(tags).toEqual(["home", "Work", "Zeta"]);
+  });
+
+  it("rejects values with the wrong type instead of coercing them", () => {
+    const error = parseError(
+      JSON.stringify(
+        backupFile({
+          notebooks: [{ name: "Work", notes: [{ title: 42 }] }],
+        }),
+      ),
+    );
+
+    expect(error.issues[0]?.path).toBe("notebooks.0.notes.0.title");
+    expect(error.message).toContain("notebooks.0.notes.0.title");
+  });
+
+  it("rejects non-string tags", () => {
+    const error = parseError(
+      JSON.stringify(
+        backupFile({
+          notebooks: [
+            {
+              name: "Work",
+              notes: [{ title: "T", tags: ["work", 42] }],
+            },
+          ],
+        }),
+      ),
+    );
+
+    expect(error.issues[0]?.path).toBe("notebooks.0.notes.0.tags.1");
+  });
+
+  it("rejects a note without a title", () => {
+    const issues: BackupIssue[] = parseError(
+      JSON.stringify(
+        backupFile({
+          notebooks: [{ name: "Work", notes: [{ text: "body" }] }],
+        }),
+      ),
+    ).issues;
+
+    expect(issues[0]?.path).toBe("notebooks.0.notes.0.title");
   });
 
   it("accepts an empty but valid backup", () => {

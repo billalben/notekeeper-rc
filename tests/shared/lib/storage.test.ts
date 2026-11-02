@@ -1,16 +1,47 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   estimateBytes,
   formatBytes,
   isLocalStorageAvailable,
   isStorageUsageWarning,
+  measureLocalStorageBytes,
 } from "@/shared/lib/storage";
+
+beforeEach(() => {
+  localStorage.clear();
+});
 
 describe("estimateBytes", () => {
   it("counts UTF-8 bytes", () => {
     expect(estimateBytes("abc")).toBe(3);
     expect(estimateBytes("é")).toBe(2);
     expect(estimateBytes("😀")).toBe(4);
+  });
+});
+
+describe("measureLocalStorageBytes", () => {
+  it("counts every key and value", () => {
+    localStorage.setItem("a", "1234");
+    localStorage.setItem("bc", "é");
+
+    expect(measureLocalStorageBytes()).toBe(
+      estimateBytes("a") +
+        estimateBytes("1234") +
+        estimateBytes("bc") +
+        estimateBytes("é"),
+    );
+  });
+
+  it("reports zero when nothing is stored", () => {
+    expect(measureLocalStorageBytes()).toBe(0);
+  });
+
+  it("reports zero when storage is blocked", () => {
+    vi.spyOn(Storage.prototype, "length", "get").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+
+    expect(measureLocalStorageBytes()).toBe(0);
   });
 });
 

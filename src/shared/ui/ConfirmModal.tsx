@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { useActionHotkey } from "@/features/shortcuts/hooks/useActionHotkey";
+import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { Button } from "./Button";
 

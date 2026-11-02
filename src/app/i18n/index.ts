@@ -1,9 +1,11 @@
 import i18n, { type ResourceLanguage } from "i18next";
 import { initReactI18next } from "react-i18next";
 import en from "./resources/en";
-import { DEFAULT_LANGUAGE, LANGUAGE_CODES, type Language } from "./languages";
-
-export * from "./languages";
+import {
+  DEFAULT_LANGUAGE,
+  LANGUAGE_CODES,
+  type Language,
+} from "@/shared/lib/languages";
 
 const defaultNS = "translation" as const;
 

@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import type { RangeTuple } from "fuse.js";
-import { useActionHotkey } from "@/features/shortcuts/hooks/useActionHotkey";
+import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
 import { useNoteSearch } from "@/features/search/hooks/useNoteSearch";
 import {
   collectSearchEntries,

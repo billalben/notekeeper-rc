@@ -445,8 +445,13 @@
 
 .stats-storage-meta {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--spacing-2);
+  color: var(--on-surface-variant);
+}
+
+.stats-storage-origin {
   color: var(--on-surface-variant);
 }
 

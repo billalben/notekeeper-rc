@@ -7,6 +7,7 @@ import {
   downloadNotebookFile,
   slugify,
 } from "@/shared/lib/export";
+import { parseBackupFile } from "@/shared/lib/import";
 
 const captureDownload = (run: () => void) => {
   const blobs: Blob[] = [];
@@ -77,6 +78,32 @@ describe("downloadBackupFile", () => {
     ).toEqual(["n1", "n3"]);
     expect(payload.notebooks[0].notes[0].tags).toEqual(["work"]);
     expect(payload.notebooks[0].notes[1].archivedAt).toBe(50);
+  });
+
+  it("round-trips through the import schema", async () => {
+    const notebooks = [
+      makeNotebook({
+        id: "nb1",
+        name: "Work",
+        notes: [
+          makeNote({ title: "Keep", text: "body", tags: ["work"] }),
+          makeNote({ title: "Archived", archivedAt: 50 }),
+        ],
+      }),
+    ];
+
+    const { blobs } = captureDownload(() =>
+      downloadBackupFile(notebooks, ["work"]),
+    );
+    const imported = parseBackupFile(await blobs[0].text());
+
+    expect(imported.notebooks).toHaveLength(1);
+    expect(imported.notebooks[0].name).toBe("Work");
+    expect(imported.notebooks[0].notes.map((note) => note.title)).toEqual([
+      "Keep",
+      "Archived",
+    ]);
+    expect(imported.tags).toEqual(["work"]);
   });
 });
 

@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useActionHotkey } from "@/features/shortcuts/hooks/useActionHotkey";
+import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
 import { useFocusTrap } from "@/shared/hooks/useFocusTrap";
 import { useRelativeTime } from "@/shared/hooks/useRelativeTime";
 import type { Note } from "@/shared/types";

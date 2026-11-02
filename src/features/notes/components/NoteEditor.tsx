@@ -7,7 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useActionHotkey } from "@/features/shortcuts/hooks/useActionHotkey";
+import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
 import { copyText } from "@/shared/lib/clipboard";
 import { downloadFile, MIME_MARKDOWN, slugify } from "@/shared/lib/export";
 import { useFocusTrap } from "@/shared/hooks/useFocusTrap";

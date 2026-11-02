@@ -1,51 +1,18 @@
 import type { Notebook } from "@/shared/types";
 import { generateID } from "@/shared/lib/id";
-
-export const EXPORT_APP = "notekeeper";
-const EXPORT_SCHEMA_VERSION = 2;
+import {
+  EXPORT_APP,
+  EXPORT_SCHEMA_VERSION,
+} from "@/shared/lib/backupConstants";
+import type {
+  ExportFile,
+  ExportNote,
+  ExportNoteFile,
+  ExportNotebook,
+} from "@/shared/lib/backupSchema";
 
 const MIME_JSON = "application/json";
 export const MIME_MARKDOWN = "text/markdown";
-
-/**
- * Public export schema. Deliberately decoupled from the internal persisted
- * shape (Zustand's `{ state, version }`) so exports stay stable and readable.
- * Trashed items are omitted and `notebookId` is implicit from nesting.
- */
-interface ExportNote {
-  id: string;
-  title: string;
-  text: string;
-  tags: string[];
-  postedOn: number;
-  updatedOn: number;
-  pinned: boolean;
-  favorite: boolean;
-  archivedAt: number | null;
-}
-
-interface ExportNotebook {
-  id: string;
-  name: string;
-  pinned: boolean;
-  notes: ExportNote[];
-}
-
-export interface ExportFile {
-  app: typeof EXPORT_APP;
-  schemaVersion: number;
-  exportedAt: string;
-  notebooks: ExportNotebook[];
-  tags: string[];
-}
-
-interface ExportNoteFile {
-  app: typeof EXPORT_APP;
-  schemaVersion: number;
-  exportedAt: string;
-  notebookName: string | null;
-  note: ExportNote;
-}
 
 /** Minimal note shape used for exports, so live/unsaved editor state works too. */
 export interface NoteContent {

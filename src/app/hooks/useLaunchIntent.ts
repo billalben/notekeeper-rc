@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { takeLaunchIntent } from "@/app/launchIntent";
+import { takeLaunchIntent } from "@/shared/lib/launchIntent";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import { useUIStore } from "@/shared/stores/useUIStore";
 

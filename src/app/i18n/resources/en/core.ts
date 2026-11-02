@@ -104,6 +104,7 @@ export const toasts = {
   importSuccessDesc: "The imported notebooks were added to your library.",
   importFailed: "Couldn't import notes",
   importFailedDesc: "The selected file isn't a valid Notekeeper backup.",
+  importFailedIssue: "Problem at {{path}}: {{message}}",
   importEmpty: "Nothing to import",
   importEmptyDesc: "That backup doesn't contain any notebooks.",
   appearanceReset: "Appearance reset to defaults",

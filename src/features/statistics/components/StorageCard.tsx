@@ -5,7 +5,15 @@ import { StatCard } from "./StatCard";
 
 export const StorageCard = () => {
   const { t } = useTranslation();
-  const { supported, bytes, quota, percent } = useStorageUsage();
+  const {
+    supported,
+    bytes,
+    quota,
+    percent,
+    persisted,
+    originBytes,
+    originQuota,
+  } = useStorageUsage();
 
   return (
     <StatCard span={12} title={t("stats.storage")} className="stats-storage">
@@ -35,7 +43,20 @@ export const StorageCard = () => {
               <span>
                 {t("stats.browserLimit", { size: formatBytes(quota) })}
               </span>
+              <span>
+                {persisted
+                  ? t("stats.storagePersisted")
+                  : t("stats.storageNotPersisted")}
+              </span>
             </div>
+            {originBytes !== null && originQuota !== null && (
+              <div className="stats-storage-origin text-body-small">
+                {t("stats.siteStorage", {
+                  size: formatBytes(originBytes),
+                  quota: formatBytes(originQuota),
+                })}
+              </div>
+            )}
           </div>
         </div>
       ) : (

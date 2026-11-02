@@ -26,6 +26,7 @@ The dev server runs at <http://localhost:5173>.
 | `pnpm build`               | Type-check (`tsc -b`) and build for production |
 | `pnpm preview`             | Preview the production build locally           |
 | `pnpm lint`                | Run oxlint                                     |
+| `pnpm arch:check`          | Enforce the app → features → shared layers     |
 | `pnpm format`              | Format the repo with Prettier                  |
 | `pnpm format:check`        | Check formatting without writing               |
 | `pnpm test`                | Run Vitest in watch mode                       |
@@ -43,6 +44,7 @@ Run the following and make sure they pass:
 ```bash
 pnpm format:check
 pnpm lint
+pnpm arch:check
 pnpm knip
 pnpm build
 pnpm test:run

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { LANGUAGES, type Language } from "@/app/i18n";
+import { LANGUAGES, type Language } from "@/shared/lib/languages";
 import {
   useSettingsStore,
   type EditorMode,

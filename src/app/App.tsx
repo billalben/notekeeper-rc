@@ -15,7 +15,7 @@ import type { NoteListHandlers, NoteSaveInput } from "@/features/notes/types";
 import { useNoteCollections } from "@/features/notes/hooks/useNoteCollections";
 import { useSplitResize } from "@/features/notes/hooks/useSplitResize";
 import { Sidebar } from "@/features/notebooks/components/Sidebar";
-import { useActionHotkey } from "@/features/shortcuts/hooks/useActionHotkey";
+import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
 import { Tour } from "@/features/tour/components/Tour";
 import { useHashRoute } from "@/app/router/useHashRoute";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";

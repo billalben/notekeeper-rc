@@ -14,6 +14,26 @@ const PROBE_KEY = "__notekeeper_storage_probe__";
 export const estimateBytes = (value: string): number => new Blob([value]).size;
 
 /**
+ * Measure the bytes occupied by every `localStorage` entry. The app persists
+ * its entire database there, so this is the budget that can actually overflow
+ * and it avoids serializing the live stores just to count them.
+ */
+export const measureLocalStorageBytes = (): number => {
+  try {
+    let bytes = 0;
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (key === null) continue;
+      bytes +=
+        estimateBytes(key) + estimateBytes(localStorage.getItem(key) ?? "");
+    }
+    return bytes;
+  } catch {
+    return 0;
+  }
+};
+
+/**
  * Whether `localStorage` is usable. A write failure caused by quota still
  * means storage exists, so only report it as unavailable when access itself
  * is blocked.

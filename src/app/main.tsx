@@ -7,7 +7,7 @@ import "./i18n";
 import i18n, { loadLanguage } from "@/app/i18n";
 import App from "./App.tsx";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { captureLaunchIntent } from "./launchIntent";
+import { captureLaunchIntent } from "@/shared/lib/launchIntent";
 import { setupPWA } from "./pwa";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 

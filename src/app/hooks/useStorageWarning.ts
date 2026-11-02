@@ -19,53 +19,67 @@ export const useStorageWarning = () => {
   const hasWarned = useRef(false);
 
   useEffect(() => {
+    let cancelled = false;
+    let isSampling = false;
     let debounceId: number | undefined;
 
-    const sample = () => {
-      const { supported, percent } = measureStorageUsage();
-      if (!supported) return;
+    const sample = async () => {
+      if (isSampling) return;
+      isSampling = true;
 
-      if (!isStorageUsageWarning(percent)) {
-        hasWarned.current = false;
-        return;
+      try {
+        const { supported, percent } = await measureStorageUsage();
+        if (cancelled || !supported) return;
+
+        if (!isStorageUsageWarning(percent)) {
+          hasWarned.current = false;
+          return;
+        }
+        if (hasWarned.current) return;
+
+        hasWarned.current = true;
+        toast.error(t("toasts.storageAlmostFull"), {
+          description: t("toasts.storageAlmostFullDesc"),
+          action: {
+            label: t("toasts.storageAlmostFullAction"),
+            onClick: () => useUIStore.getState().openSettings("data"),
+          },
+        });
+      } finally {
+        isSampling = false;
       }
-      if (hasWarned.current) return;
-
-      hasWarned.current = true;
-      toast.error(t("toasts.storageAlmostFull"), {
-        description: t("toasts.storageAlmostFullDesc"),
-        action: {
-          label: t("toasts.storageAlmostFullAction"),
-          onClick: () => useUIStore.getState().openSettings("data"),
-        },
-      });
     };
 
     const scheduleSample = () => {
       window.clearTimeout(debounceId);
-      debounceId = window.setTimeout(sample, CHANGE_DEBOUNCE_MS);
+      debounceId = window.setTimeout(() => void sample(), CHANGE_DEBOUNCE_MS);
     };
 
-    sample();
+    void sample();
 
-    const intervalId = window.setInterval(sample, SAMPLE_INTERVAL_MS);
+    const intervalId = window.setInterval(
+      () => void sample(),
+      SAMPLE_INTERVAL_MS,
+    );
     const unsubscribeNotes = useNoteStore.subscribe(scheduleSample);
     const unsubscribeSettings = useSettingsStore.subscribe(scheduleSample);
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") sample();
+      if (document.visibilityState === "visible") void sample();
     };
+    const handleFocus = () => void sample();
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("focus", sample);
+    window.addEventListener("focus", handleFocus);
 
     return () => {
+      cancelled = true;
       window.clearTimeout(debounceId);
       window.clearInterval(intervalId);
       unsubscribeNotes();
       unsubscribeSettings();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("focus", sample);
+      window.removeEventListener("focus", handleFocus);
     };
   }, [t]);
 };

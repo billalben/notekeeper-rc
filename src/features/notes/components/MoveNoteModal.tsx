@@ -1,5 +1,5 @@
 import { Trans, useTranslation } from "react-i18next";
-import { useActionHotkey } from "@/features/shortcuts/hooks/useActionHotkey";
+import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import type { Note, Notebook } from "@/shared/types";
 import { IconButton } from "@/shared/ui/IconButton";
