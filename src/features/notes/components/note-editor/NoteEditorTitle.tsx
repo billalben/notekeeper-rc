@@ -41,6 +41,7 @@ export const NoteEditorTitle = ({
         ref={titleRef}
         type="text"
         className="note-title-input"
+        aria-label={t("editor.titlePlaceholder")}
         placeholder={t("editor.titlePlaceholder")}
         autoComplete="off"
         value={title}

@@ -24,6 +24,7 @@ export const NoteEditorBody = ({
       <textarea
         ref={bodyRef}
         className="note-textarea custom-scrollbar"
+        aria-label={t("editor.bodyPlaceholder")}
         placeholder={t("editor.bodyPlaceholder")}
         spellCheck
         value={text}
