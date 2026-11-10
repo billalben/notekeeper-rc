@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { MainView } from "@/shared/stores/useUIStore";
+import type { MainView } from "@/shared/types/route";
 import type { Theme } from "@/shared/stores/useThemeStore";
 import type { ActionId } from "@/shared/lib/shortcuts";
 import type { Notebook, SettingsSection } from "@/shared/types";
@@ -36,6 +36,11 @@ export interface PaletteCommand {
   keywords?: string;
   shortcut?: ActionId;
   disabled?: boolean;
+  /**
+   * Navigation commands replace the palette's history entry themselves, so the
+   * palette must not also close (which would navigate back first).
+   */
+  closeOnRun?: boolean;
   run: () => void;
 }
 
@@ -188,6 +193,7 @@ export const createCommands = (context: CommandContext): PaletteCommand[] => {
       keywords: "create add write note",
       shortcut: "newNote",
       disabled: !hasNotebooks,
+      closeOnRun: false,
       run: createNote,
     },
     {
@@ -207,6 +213,7 @@ export const createCommands = (context: CommandContext): PaletteCommand[] => {
       label: t(labelKey),
       icon,
       keywords,
+      closeOnRun: false,
       run: () => navigate(view),
     });
   });
@@ -218,6 +225,7 @@ export const createCommands = (context: CommandContext): PaletteCommand[] => {
       label: t("commands.clearTagFilters"),
       icon: "filter_alt_off",
       keywords: "clear reset remove tag filters",
+      closeOnRun: false,
       run: clearTagFilter,
     });
   }
@@ -229,6 +237,7 @@ export const createCommands = (context: CommandContext): PaletteCommand[] => {
       label: t("commands.switchToNotebook", { name: notebook.name }),
       icon: "folder",
       keywords: `switch go notebook ${notebook.name}`,
+      closeOnRun: false,
       run: () => selectNotebook(notebook.id),
     });
   });
@@ -240,6 +249,7 @@ export const createCommands = (context: CommandContext): PaletteCommand[] => {
       label: t(labelKey),
       icon,
       keywords: `settings preferences ${id}`,
+      closeOnRun: false,
       run: () => openSettings(id),
     });
   });
@@ -272,6 +282,7 @@ export const createCommands = (context: CommandContext): PaletteCommand[] => {
       description: t("settings.data.importDesc"),
       icon: "upload",
       keywords: "import restore upload data backup",
+      closeOnRun: false,
       run: () => openSettings("data"),
     },
     {
@@ -282,6 +293,7 @@ export const createCommands = (context: CommandContext): PaletteCommand[] => {
       icon: "keyboard",
       keywords: "keyboard shortcuts hotkeys help",
       shortcut: "shortcutHelp",
+      closeOnRun: false,
       run: openShortcutHelp,
     },
     {

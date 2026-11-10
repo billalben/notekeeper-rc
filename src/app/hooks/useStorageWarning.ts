@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { measureStorageUsage } from "@/features/statistics/lib/storageUsage";
+import { useWorkspaceNavigation } from "@/shared/hooks/useWorkspaceNavigation";
 import { isStorageUsageWarning } from "@/shared/lib/storage";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { toast } from "@/shared/stores/useToastStore";
-import { useUIStore } from "@/shared/stores/useUIStore";
 
 const SAMPLE_INTERVAL_MS = 60_000;
 const CHANGE_DEBOUNCE_MS = 3_000;
@@ -17,6 +17,12 @@ const CHANGE_DEBOUNCE_MS = 3_000;
 export const useStorageWarning = () => {
   const { t } = useTranslation();
   const hasWarned = useRef(false);
+  const { openSettings } = useWorkspaceNavigation();
+  const openSettingsRef = useRef(openSettings);
+
+  useEffect(() => {
+    openSettingsRef.current = openSettings;
+  }, [openSettings]);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,7 +48,7 @@ export const useStorageWarning = () => {
           description: t("toasts.storageAlmostFullDesc"),
           action: {
             label: t("toasts.storageAlmostFullAction"),
-            onClick: () => useUIStore.getState().openSettings("data"),
+            onClick: () => openSettingsRef.current("data"),
           },
         });
       } finally {

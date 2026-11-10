@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef } from "react";
+import { useBeforeUnload, useBlocker } from "react-router";
+import { useWorkspaceNavigation } from "@/shared/hooks/useWorkspaceNavigation";
+import { getNoteParam } from "@/shared/lib/workspacePaths";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
-import { useUIStore, type MainView } from "@/shared/stores/useUIStore";
+import type { MainView, WorkspaceRoute } from "@/shared/types/route";
 import type { Note, Notebook } from "@/shared/types";
 
 const findNoteById = (
@@ -20,41 +23,59 @@ interface UseEditorSessionInput {
   visibleNotebookCount: number;
   isWide: boolean;
   view: MainView;
+  route: WorkspaceRoute;
 }
 
 /**
- * Owns note selection and the modal-vs-split presentation decision, plus the
- * unsaved-changes guard used when switching notes.
+ * Derives note selection and the modal-vs-split presentation from the route,
+ * and owns the unsaved-changes guard used when switching or closing notes.
  */
 export const useEditorSession = ({
   notebooks,
   visibleNotebookCount,
   isWide,
   view,
+  route,
 }: UseEditorSessionInput) => {
   const presentation = useSettingsStore((state) => state.editor.presentation);
   const autosave = useSettingsStore((state) => state.editor.autosave);
 
-  const selectedNoteId = useUIStore((state) => state.selectedNoteId);
-  const selectNote = useUIStore((state) => state.selectNote);
-  const editorNoteId = useUIStore((state) => state.editorNoteId);
-  const isCreatingNote = useUIStore((state) => state.isCreatingNote);
-  const openNoteModal = useUIStore((state) => state.openNoteModal);
-  const openCreateNoteModal = useUIStore((state) => state.openCreateNoteModal);
-  const closeNoteModal = useUIStore((state) => state.closeNoteModal);
+  const { openNote, openNewNote, closeNote } = useWorkspaceNavigation();
 
-  const [pendingSelectNoteId, setPendingSelectNoteId] = useState<string | null>(
-    null,
-  );
   const editorDirtyRef = useRef(false);
+  const skipBlockRef = useRef(false);
+
+  const allowNextNavigation = useCallback(() => {
+    skipBlockRef.current = true;
+  }, []);
+
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    if (skipBlockRef.current) {
+      skipBlockRef.current = false;
+      return false;
+    }
+    if (autosave || !editorDirtyRef.current) return false;
+
+    const current = getNoteParam(currentLocation.pathname);
+    const next = getNoteParam(nextLocation.pathname);
+    return current.noteId !== next.noteId || current.isNew !== next.isNew;
+  });
+
+  useBeforeUnload(
+    useCallback(
+      (event) => {
+        if (!autosave && editorDirtyRef.current) {
+          event.preventDefault();
+          event.returnValue = "";
+        }
+      },
+      [autosave],
+    ),
+  );
 
   const selectedNote = useMemo(
-    () => findNoteById(notebooks, selectedNoteId),
-    [notebooks, selectedNoteId],
-  );
-  const editorNote = useMemo(
-    () => findNoteById(notebooks, editorNoteId),
-    [notebooks, editorNoteId],
+    () => findNoteById(notebooks, route.noteId),
+    [notebooks, route.noteId],
   );
 
   const activeSplitNote =
@@ -66,50 +87,26 @@ export const useEditorSession = ({
 
   const isNoteView = view !== "stats" && view !== "trash" && view !== "archive";
   const isSplitEnabled = presentation === "split" && isWide && isNoteView;
+  const isCreatingNote = route.isNewNote;
   const showSplitPane =
     isSplitEnabled && (isCreatingNote || activeSplitNote !== null);
   const showNoteModal =
-    !isSplitEnabled &&
-    (isCreatingNote ||
-      (editorNote !== null &&
-        editorNote.deletedAt === null &&
-        editorNote.archivedAt === null));
-
-  useEffect(() => {
-    if (
-      editorNoteId &&
-      (!editorNote ||
-        editorNote.deletedAt !== null ||
-        editorNote.archivedAt !== null)
-    ) {
-      closeNoteModal();
-    }
-  }, [editorNoteId, editorNote, closeNoteModal]);
+    !isSplitEnabled && (isCreatingNote || activeSplitNote !== null);
 
   const selectNone = useCallback(() => {
-    closeNoteModal();
-    selectNote(null);
-  }, [closeNoteModal, selectNote]);
-
-  const applySelectNote = useCallback(
-    (noteId: string | null) => {
-      closeNoteModal();
-      selectNote(noteId);
-    },
-    [closeNoteModal, selectNote],
-  );
+    if (route.noteId || route.isNewNote) closeNote();
+  }, [closeNote, route.isNewNote, route.noteId]);
 
   const openCreateNote = useCallback(() => {
     if (visibleNotebookCount === 0) return;
-    if (isSplitEnabled) selectNote(null);
-    openCreateNoteModal();
-  }, [visibleNotebookCount, isSplitEnabled, selectNote, openCreateNoteModal]);
+    openNewNote();
+  }, [visibleNotebookCount, openNewNote]);
 
   const openEditNote = useCallback(
     (note: Note) => {
-      openNoteModal(note.id);
+      openNote(note.id);
     },
-    [openNoteModal],
+    [openNote],
   );
 
   const handleEditorDirtyChange = useCallback((dirty: boolean) => {
@@ -118,14 +115,10 @@ export const useEditorSession = ({
 
   const handleSelectNote = useCallback(
     (note: Note) => {
-      if (!isCreatingNote && note.id === selectedNoteId) return;
-      if (!autosave && editorDirtyRef.current) {
-        setPendingSelectNoteId(note.id);
-        return;
-      }
-      applySelectNote(note.id);
+      if (!isCreatingNote && note.id === route.noteId) return;
+      openNote(note.id);
     },
-    [isCreatingNote, selectedNoteId, autosave, applySelectNote],
+    [isCreatingNote, route.noteId, openNote],
   );
 
   const handleListOpen = useCallback(
@@ -139,31 +132,32 @@ export const useEditorSession = ({
     [isSplitEnabled, handleSelectNote, openEditNote],
   );
 
-  const handlePendingSelect = useCallback(
-    (isConfirm: boolean) => {
-      if (isConfirm && pendingSelectNoteId) {
-        applySelectNote(pendingSelectNoteId);
-      }
-      setPendingSelectNoteId(null);
-    },
-    [pendingSelectNoteId, applySelectNote],
-  );
+  const confirmBlockedNavigation = useCallback(() => {
+    if (blocker.state === "blocked") blocker.proceed();
+  }, [blocker]);
+
+  const cancelBlockedNavigation = useCallback(() => {
+    if (blocker.state === "blocked") blocker.reset();
+  }, [blocker]);
 
   return {
     selectedNote,
-    editorNote,
+    editorNote: isSplitEnabled ? null : activeSplitNote,
     activeSplitNote,
     isSplitEnabled,
     showSplitPane,
     showNoteModal,
-    pendingSelectNoteId,
+    isCreatingNote,
     selectNone,
     openCreateNote,
     openEditNote,
     handleSelectNote,
     handleListOpen,
-    handlePendingSelect,
     handleEditorDirtyChange,
     editorDirtyRef,
+    blocker,
+    allowNextNavigation,
+    confirmBlockedNavigation,
+    cancelBlockedNavigation,
   };
 };

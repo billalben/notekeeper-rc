@@ -60,14 +60,16 @@ modern React + TypeScript + Vite PWA.
   **New note** or **Search**.
 - **Persistent storage** — ask the browser to protect local data from eviction,
   from a one-time prompt or Settings → Data.
-- **Deep links** — hash-based routing keeps the current view, note, and open
-  overlay in the URL.
+- **Deep links** — browser-path routing keeps the current view, notebook, note,
+  tag filters, and open overlay in the URL, and legacy `#/...` links redirect
+  automatically.
 
 ## Tech stack
 
 | Layer            | Choice                                                                                                |
 | ---------------- | ----------------------------------------------------------------------------------------------------- |
 | UI               | [React 19](https://react.dev)                                                                         |
+| Routing          | [React Router](https://reactrouter.com) (data mode)                                                   |
 | Language         | [TypeScript](https://www.typescriptlang.org)                                                          |
 | Build tool       | [Vite](https://vite.dev)                                                                              |
 | State            | [Zustand](https://zustand.docs.pmnd.rs) (with `persist`)                                              |
@@ -92,7 +94,7 @@ modern React + TypeScript + Vite PWA.
 ├── src/
 │   ├── app/                    # App shell + infrastructure
 │   │   ├── hooks/              # App-level effects (appearance, language, actions, session)
-│   │   ├── router/             # Hash-route parsing/serialization
+│   │   ├── router/             # React Router tree, guards, route-derived state
 │   │   ├── i18n/               # i18next setup + en/fr/ar resources
 │   │   ├── App.tsx             # Root composition
 │   │   ├── MainPanel.tsx       # View switcher (notes/recent/pinned/favorites/stats/trash)
@@ -210,15 +212,33 @@ of the wrong theme and no extra request. `useDocumentAppearance` and
 
 ## Routing
 
-Navigation uses hash routes, so views are linkable without a server:
+Navigation uses React Router browser paths, so every view is linkable and
+bookmarkable. The route tree lives in `src/app/router/routes.tsx`, guards and
+canonical redirects in `src/app/router/guards.tsx`, and the URL builders in
+`src/shared/lib/workspacePaths.ts`.
 
 ```bash
-#/notebooks/:id            #/notebooks/:id/note/:noteId
-#/all  #/recent  #/pinned  #/favorites  #/stats  #/trash
-#/settings/:section        #/search        #/shortcuts
+/all  /recent  /pinned  /favorites  /stats  /trash  /archive
+/notebooks/:notebookId
+<base>/note/new
+<base>/note/:noteId
+<base>/note/:noteId/settings/:section
+<base>/note/:noteId/search
+<base>/note/:noteId/shortcuts
+<base>/settings/:section
+<base>/search
+<base>/shortcuts
 ```
 
-Parsing and serialization live in `src/app/router/hashRoute.ts`.
+`<base>` is any top-level view or notebook, so a note or overlay can stay open
+while switching views. Tag filters use repeatable query parameters
+(`?tag=work&tag=personal`) and are shared by every view. Root links
+(`/note/:id`, `/settings/:section`, `/search`, `/shortcuts`) canonicalize onto
+`/all`, unknown paths redirect to `/all`, and legacy `#/...` URLs are rewritten
+to their path form at startup.
+
+Deployment is a static SPA: `vercel.json` rewrites every path to `index.html` so
+deep links survive a reload.
 
 ## License
 

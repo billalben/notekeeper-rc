@@ -8,7 +8,7 @@ import type {
   NoteListHandlers,
   NoteWithMoveFlags,
 } from "@/features/notes/types";
-import type { MainView } from "@/shared/stores/useUIStore";
+import type { MainView } from "@/shared/types/route";
 import type { Note } from "@/shared/types";
 import { Fab } from "@/shared/ui/Fab";
 import { Icon } from "@/shared/ui/Icon";

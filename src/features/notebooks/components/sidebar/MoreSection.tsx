@@ -1,56 +1,61 @@
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 import { Icon } from "@/shared/ui/Icon";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
-import { useUIStore, type MainView } from "@/shared/stores/useUIStore";
+import { basePath } from "@/shared/lib/workspacePaths";
+import type { BaseView } from "@/shared/types/route";
 import { SidebarRow } from "./SidebarRow";
 import { SidebarSection } from "./SidebarSection";
 
 interface MoreSectionProps {
-  view: MainView;
+  base: BaseView;
   trashedCount: number;
   archivedCount: number;
   onNavigate: () => void;
 }
 
 export const MoreSection = ({
-  view,
+  base,
   trashedCount,
   archivedCount,
   onNavigate,
 }: MoreSectionProps) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const moreCollapsed = useSettingsStore(
     (state) => state.sidebar.moreCollapsed,
   );
   const setSidebarSettings = useSettingsStore(
     (state) => state.setSidebarSettings,
   );
-  const openStats = useUIStore((state) => state.openStats);
-  const openTrash = useUIStore((state) => state.openTrash);
-  const openArchive = useUIStore((state) => state.openArchive);
+
+  const open = (target: BaseView) => () => {
+    navigate(basePath(target));
+    onNavigate();
+  };
 
   const indicators = (
     <>
       <Icon
         name="insights"
-        className={`sidebar-indicator${view === "stats" ? " is-selected" : ""}`}
+        className={`sidebar-indicator${base === "stats" ? " is-selected" : ""}`}
         title={t("sidebar.statistics")}
         decorative
-        filled={view === "stats"}
+        filled={base === "stats"}
       />
       <Icon
         name="archive"
-        className={`sidebar-indicator${view === "archive" ? " is-selected" : ""}`}
+        className={`sidebar-indicator${base === "archive" ? " is-selected" : ""}`}
         title={t("sidebar.archive")}
         decorative
-        filled={view === "archive"}
+        filled={base === "archive"}
       />
       <Icon
         name="delete"
-        className={`sidebar-indicator${view === "trash" ? " is-selected" : ""}`}
+        className={`sidebar-indicator${base === "trash" ? " is-selected" : ""}`}
         title={t("sidebar.trash")}
         decorative
-        filled={view === "trash"}
+        filled={base === "trash"}
       />
     </>
   );
@@ -67,31 +72,22 @@ export const MoreSection = ({
       <SidebarRow
         icon="insights"
         label={t("sidebar.statistics")}
-        selected={view === "stats"}
-        onClick={() => {
-          openStats();
-          onNavigate();
-        }}
+        selected={base === "stats"}
+        onClick={open("stats")}
       />
       <SidebarRow
         icon="archive"
         label={t("sidebar.archive")}
         count={archivedCount}
-        selected={view === "archive"}
-        onClick={() => {
-          openArchive();
-          onNavigate();
-        }}
+        selected={base === "archive"}
+        onClick={open("archive")}
       />
       <SidebarRow
         icon="delete"
         label={t("sidebar.trash")}
         count={trashedCount}
-        selected={view === "trash"}
-        onClick={() => {
-          openTrash();
-          onNavigate();
-        }}
+        selected={base === "trash"}
+        onClick={open("trash")}
       />
     </SidebarSection>
   );

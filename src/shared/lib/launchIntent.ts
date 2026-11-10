@@ -4,9 +4,9 @@ let capturedIntent: LaunchIntent = null;
 let launchedWithIntent = false;
 
 /**
- * Read the launch URL before React's first render. The hash router rewrites it
- * early, so this must run in `main.tsx` to avoid losing the `/share` payload or
- * shortcut action.
+ * Read the launch URL before React's first render. The router owns the URL and
+ * redirects unknown paths, so this must run in `main.tsx` to avoid losing the
+ * `/share` payload or shortcut action.
  */
 export const captureLaunchIntent = (): LaunchIntent => {
   const url = new URL(window.location.href);
@@ -14,15 +14,11 @@ export const captureLaunchIntent = (): LaunchIntent => {
   launchedWithIntent = capturedIntent !== null;
 
   if (capturedIntent) {
-    // Keep hash routing intact, but drop the share/shortcut URL so a reload
-    // doesn't replay the payload.
+    // Drop the share/shortcut URL so a reload doesn't replay the payload.
     url.pathname = "/";
     url.search = "";
-    window.history.replaceState(
-      window.history.state,
-      "",
-      `${url.pathname}${url.hash}`,
-    );
+    url.hash = "";
+    window.history.replaceState(window.history.state, "", url.pathname);
   }
 
   return capturedIntent;

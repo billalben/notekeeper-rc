@@ -1,7 +1,6 @@
 import { useState, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
-import { useUIStore } from "@/shared/stores/useUIStore";
 import type { SettingsSection } from "@/shared/types";
 import { Dialog, DialogTitle } from "@/shared/ui/Dialog";
 import { Icon, type IconName } from "@/shared/ui/Icon";
@@ -60,26 +59,31 @@ const SECTIONS: Section[] = [
 ];
 
 interface SettingsModalProps {
+  section: SettingsSection;
+  isShortcutHelpOpen: boolean;
+  onSelectSection: (section: SettingsSection) => void;
   onClose: () => void;
 }
 
-export const SettingsModal = ({ onClose }: SettingsModalProps) => {
+export const SettingsModal = ({
+  section,
+  isShortcutHelpOpen,
+  onSelectSection,
+  onClose,
+}: SettingsModalProps) => {
   const { t } = useTranslation();
-  const activeSection = useUIStore((state) => state.settingsSection);
-  const setSettingsSection = useUIStore((state) => state.setSettingsSection);
   const [mobilePane, setMobilePane] = useState<"list" | "content">("list");
-  const isShortcutHelpOpen = useUIStore((state) => state.isShortcutHelpOpen);
 
   useActionHotkey("closeModal", onClose, {
     enabled: !isShortcutHelpOpen,
     enableOnFormTags: true,
   });
 
-  const active = SECTIONS.find((section) => section.id === activeSection);
+  const active = SECTIONS.find((item) => item.id === section);
   const ActiveSection = active?.Component ?? SettingsGeneral;
 
   const selectSection = (sectionId: SettingsSection) => {
-    setSettingsSection(sectionId);
+    onSelectSection(sectionId);
     setMobilePane("content");
   };
 
@@ -100,18 +104,18 @@ export const SettingsModal = ({ onClose }: SettingsModalProps) => {
         </div>
 
         <nav className="settings-nav" aria-label={t("settings.sectionsAria")}>
-          {SECTIONS.map((section) => (
+          {SECTIONS.map((item) => (
             <button
-              key={section.id}
+              key={item.id}
               type="button"
               className={`settings-nav-item${
-                activeSection === section.id ? " active" : ""
+                section === item.id ? " active" : ""
               }`}
-              aria-current={activeSection === section.id ? "page" : undefined}
-              onClick={() => selectSection(section.id)}
+              aria-current={section === item.id ? "page" : undefined}
+              onClick={() => selectSection(item.id)}
             >
-              <Icon name={section.icon} />
-              <span className="text-label-large">{t(section.labelKey)}</span>
+              <Icon name={item.icon} />
+              <span className="text-label-large">{t(item.labelKey)}</span>
               <div className="state-layer" />
             </button>
           ))}

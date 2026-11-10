@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRecordHotkeys } from "react-hotkeys-hook";
+import { useWorkspaceNavigation } from "@/shared/hooks/useWorkspaceNavigation";
 import { useUIStore } from "@/shared/stores/useUIStore";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { toast } from "@/shared/stores/useToastStore";
@@ -36,7 +37,7 @@ export const SettingsShortcuts = () => {
   const setRecordingShortcut = useUIStore(
     (state) => state.setRecordingShortcut,
   );
-  const openShortcutHelp = useUIStore((state) => state.openShortcutHelp);
+  const { openShortcuts: openShortcutHelp } = useWorkspaceNavigation();
 
   const [recordingId, setRecordingId] = useState<ActionId | null>(null);
 
@@ -190,7 +191,11 @@ export const SettingsShortcuts = () => {
           title={t("settings.shortcuts.referenceTitle")}
           description={t("settings.shortcuts.referenceDesc")}
         >
-          <button className="btn text" type="button" onClick={openShortcutHelp}>
+          <button
+            className="btn text"
+            type="button"
+            onClick={() => openShortcutHelp()}
+          >
             <span className="text-label-large">
               {t("settings.shortcuts.viewAll")}
             </span>

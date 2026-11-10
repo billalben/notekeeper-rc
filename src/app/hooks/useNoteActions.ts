@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { NoteSaveInput } from "@/features/notes/types";
+import { useWorkspaceNavigation } from "@/shared/hooks/useWorkspaceNavigation";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
-import { useUIStore } from "@/shared/stores/useUIStore";
 import { toast } from "@/shared/stores/useToastStore";
 import type { Note, Notebook } from "@/shared/types";
 import type { MoveDirection } from "@/shared/lib/notes";
@@ -43,10 +43,7 @@ export const useNoteActions = ({
   const restoreNotebook = useNoteStore((state) => state.restoreNotebook);
   const toggleNotebookPin = useNoteStore((state) => state.toggleNotebookPin);
   const deleteTagAction = useNoteStore((state) => state.deleteTag);
-  const setActiveNotebook = useNoteStore((state) => state.setActiveNotebook);
-
-  const showNotes = useUIStore((state) => state.showNotes);
-  const removeTagFilter = useUIStore((state) => state.removeTagFilter);
+  const { openNotebook, removeTag } = useWorkspaceNavigation();
 
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [moveNoteTarget, setMoveNoteTarget] = useState<Note | null>(null);
@@ -192,8 +189,7 @@ export const useNoteActions = ({
           {
             label: t("toasts.goToNotebook"),
             onClick: () => {
-              setActiveNotebook(targetNotebookId);
-              showNotes();
+              openNotebook(targetNotebookId);
               closeSidebar();
             },
           },
@@ -217,8 +213,7 @@ export const useNoteActions = ({
       notebooks,
       moveNoteToNotebookAction,
       t,
-      setActiveNotebook,
-      showNotes,
+      openNotebook,
       closeSidebar,
     ],
   );
@@ -265,10 +260,10 @@ export const useNoteActions = ({
   const handleDeleteTag = useCallback(
     (tag: string) => {
       deleteTagAction(tag);
-      removeTagFilter(tag);
+      removeTag(tag);
       toast.success(t("toasts.tagDeleted", { tag }));
     },
-    [deleteTagAction, removeTagFilter, t],
+    [deleteTagAction, removeTag, t],
   );
 
   const handleConfirmDeleteNotebook = useCallback(

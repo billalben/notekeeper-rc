@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useWorkspaceNavigation } from "@/shared/hooks/useWorkspaceNavigation";
 import { takeLaunchIntent } from "@/shared/lib/launchIntent";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import { useUIStore } from "@/shared/stores/useUIStore";
@@ -32,6 +33,8 @@ const ensureNotebook = (inboxName: string): string => {
 export const useLaunchIntent = () => {
   const { t } = useTranslation();
   const appliedRef = useRef(false);
+  const { openSearch, openNewNote } = useWorkspaceNavigation();
+  const setNewNoteSeed = useUIStore((state) => state.setNewNoteSeed);
 
   useEffect(() => {
     if (appliedRef.current) return;
@@ -40,23 +43,15 @@ export const useLaunchIntent = () => {
     const intent = takeLaunchIntent();
     if (!intent) return;
 
-    const ui = useUIStore.getState();
-
     if (intent.kind === "shortcut" && intent.action === "search") {
-      ui.openSearch();
+      openSearch();
       return;
     }
 
     const notebookId = ensureNotebook(t("pwa.inboxNotebook"));
-    const noteStore = useNoteStore.getState();
-    noteStore.setActiveNotebook(notebookId);
-    ui.showNotes();
+    useNoteStore.getState().setActiveNotebook(notebookId);
 
-    if (intent.kind === "share") {
-      ui.openCreateNoteModal(intent.seed);
-      return;
-    }
-
-    ui.openCreateNoteModal();
-  }, [t]);
+    setNewNoteSeed(intent.kind === "share" ? intent.seed : null);
+    openNewNote();
+  }, [t, openSearch, openNewNote, setNewNoteSeed]);
 };

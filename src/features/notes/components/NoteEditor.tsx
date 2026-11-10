@@ -7,10 +7,12 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router";
 import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
 import { copyText } from "@/shared/lib/clipboard";
 import { downloadFile, MIME_MARKDOWN, slugify } from "@/shared/lib/export";
 import { useFocusTrap } from "@/shared/hooks/useFocusTrap";
+import { isOverlayPath } from "@/shared/lib/workspacePaths";
 import { toast } from "@/shared/stores/useToastStore";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
@@ -90,8 +92,8 @@ export const NoteEditor = ({
   const showWordCount = useSettingsStore((state) => state.editor.showWordCount);
   const presentation = useSettingsStore((state) => state.editor.presentation);
   const saveChord = useSettingsStore((state) => state.shortcuts.saveNote);
-  const isSettingsOpen = useUIStore((state) => state.isSettingsOpen);
-  const isSearchOpen = useUIStore((state) => state.isSearchOpen);
+  const { pathname } = useLocation();
+  const hasOverlay = isOverlayPath(pathname);
   const isTourOpen = useUIStore((state) => state.isTourOpen);
 
   const isFullscreen = isModal && presentation === "full";
@@ -294,11 +296,7 @@ export const NoteEditor = ({
     },
     {
       enabled:
-        !isConfirmingClose &&
-        !isConfirmingReload &&
-        !isSettingsOpen &&
-        !isSearchOpen &&
-        !isTourOpen,
+        !isConfirmingClose && !isConfirmingReload && !hasOverlay && !isTourOpen,
       enableOnFormTags: true,
     },
   );

@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router";
 import { Command } from "cmdk";
 import type { RangeTuple } from "fuse.js";
 import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
@@ -33,17 +34,25 @@ import { Dialog, DialogTitle } from "@/shared/ui/Dialog";
 import { Icon } from "@/shared/ui/Icon";
 import { downloadBackupFile } from "@/shared/lib/export";
 import { formatChord } from "@/shared/lib/shortcuts";
+import {
+  appendOverlay,
+  basePath,
+  toBaseView,
+  withNote,
+  withSearch,
+} from "@/shared/lib/workspacePaths";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { useThemeStore } from "@/shared/stores/useThemeStore";
 import { toast } from "@/shared/stores/useToastStore";
-import { useUIStore, type MainView } from "@/shared/stores/useUIStore";
+import { useUIStore } from "@/shared/stores/useUIStore";
+import type { MainView } from "@/shared/types/route";
 import type { Note, SettingsSection } from "@/shared/types";
 
 interface CommandPaletteProps {
+  activeTags: string[];
   onOpenNote: (note: Note) => void;
   onClose: () => void;
-  onNewNote: () => void;
   onCreateNotebook: () => void;
 }
 
@@ -77,16 +86,17 @@ const highlight = (
 };
 
 export const CommandPalette = ({
+  activeTags,
   onOpenNote,
   onClose,
-  onNewNote,
   onCreateNotebook,
 }: CommandPaletteProps) => {
   const { t } = useTranslation();
+  const go = useNavigate();
+  const location = useLocation();
   const notebooks = useNoteStore((state) => state.notebooks);
   const theme = useThemeStore((state) => state.theme);
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
-  const activeTags = useUIStore((state) => state.activeTags);
   const shortcuts = useSettingsStore((state) => state.shortcuts);
 
   const [query, setQuery] = useState("");
@@ -107,58 +117,51 @@ export const CommandPalette = ({
   const isAwaitingResults =
     hasNoteQuery && (isIndexing || isPending || deferredQuery !== query);
 
-  const navigate = useCallback((view: MainView) => {
-    const ui = useUIStore.getState();
-    switch (view) {
-      case "all":
-        ui.openAllNotes();
-        break;
-      case "recent":
-        ui.openRecent();
-        break;
-      case "pinned":
-        ui.openPinned();
-        break;
-      case "favorites":
-        ui.openFavorites();
-        break;
-      case "trash":
-        ui.openTrash();
-        break;
-      case "stats":
-        ui.openStats();
-        break;
-      case "archive":
-        ui.openArchive();
-        break;
-      default:
-        ui.showNotes();
-        break;
-    }
-  }, []);
+  const replaceTo = useCallback(
+    (to: string) => {
+      go(to, { replace: true, state: location.state ?? null });
+    },
+    [go, location.state],
+  );
 
-  const selectNotebook = useCallback((notebookId: string) => {
-    useNoteStore.getState().setActiveNotebook(notebookId);
-    const ui = useUIStore.getState();
-    ui.clearTagFilter();
-    ui.showNotes();
-  }, []);
+  const createNote = useCallback(() => {
+    replaceTo(withSearch(withNote(location.pathname, "new"), location.search));
+  }, [location.pathname, location.search, replaceTo]);
 
-  const openSettings = useCallback((section: SettingsSection) => {
-    useUIStore.getState().openSettings(section);
-  }, []);
+  const navigate = useCallback(
+    (view: MainView) => {
+      replaceTo(basePath(toBaseView(view)));
+    },
+    [replaceTo],
+  );
+
+  const selectNotebook = useCallback(
+    (notebookId: string) => {
+      replaceTo(basePath("notebook", notebookId));
+    },
+    [replaceTo],
+  );
+
+  const openSettings = useCallback(
+    (section: SettingsSection) => {
+      replaceTo(
+        appendOverlay(location.pathname, { kind: "settings", section }),
+      );
+    },
+    [location.pathname, replaceTo],
+  );
 
   const openShortcutHelp = useCallback(() => {
-    useUIStore.getState().openShortcutHelp();
-  }, []);
+    replaceTo(appendOverlay(location.pathname, { kind: "shortcuts" }));
+  }, [location.pathname, replaceTo]);
 
   const openTour = useCallback(() => {
     useUIStore.getState().openTour();
   }, []);
 
   const clearTagFilter = useCallback(() => {
-    useUIStore.getState().clearTagFilter();
-  }, []);
+    replaceTo(location.pathname);
+  }, [location.pathname, replaceTo]);
 
   const exportBackup = useCallback(() => {
     const state = useNoteStore.getState();
@@ -182,7 +185,7 @@ export const CommandPalette = ({
         theme,
         notebooks,
         hasActiveTags: activeTags.length > 0,
-        createNote: onNewNote,
+        createNote,
         createNotebook: onCreateNotebook,
         toggleTheme,
         exportBackup,
@@ -198,7 +201,7 @@ export const CommandPalette = ({
       theme,
       notebooks,
       activeTags.length,
-      onNewNote,
+      createNote,
       onCreateNotebook,
       toggleTheme,
       exportBackup,
@@ -270,6 +273,10 @@ export const CommandPalette = ({
   const runCommand = useCallback(
     (command: PaletteCommand) => {
       if (command.disabled) return;
+      if (command.closeOnRun === false) {
+        command.run();
+        return;
+      }
       onClose();
       command.run();
     },

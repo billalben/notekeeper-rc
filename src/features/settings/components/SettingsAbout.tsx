@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useWorkspaceNavigation } from "@/shared/hooks/useWorkspaceNavigation";
 import { useUIStore } from "@/shared/stores/useUIStore";
 import {
   SettingsGroup,
@@ -8,11 +9,11 @@ import { Button } from "@/shared/ui/Button";
 
 export const SettingsAbout = () => {
   const { t } = useTranslation();
-  const closeSettings = useUIStore((state) => state.closeSettings);
+  const { closeOverlay } = useWorkspaceNavigation();
   const openTour = useUIStore((state) => state.openTour);
 
   const startTour = () => {
-    closeSettings();
+    closeOverlay();
     openTour();
   };
 

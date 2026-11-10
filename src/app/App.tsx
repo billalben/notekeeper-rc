@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Header } from "@/app/Header";
 import { useDocumentAppearance } from "@/app/hooks/useDocumentAppearance";
 import { useEditorSession } from "@/app/hooks/useEditorSession";
@@ -9,18 +9,20 @@ import { usePersistentStoragePrompt } from "@/app/hooks/usePersistentStorageProm
 import { useStorageWarning } from "@/app/hooks/useStorageWarning";
 import { useTrashPurge } from "@/app/hooks/useTrashPurge";
 import { MainPanel } from "@/app/MainPanel";
+import { useWorkspaceRoute } from "@/app/router/useWorkspaceRoute";
 import { SplitEditorPane } from "@/app/SplitEditorPane";
 import { WorkspaceModals } from "@/app/WorkspaceModals";
 import type { NoteListHandlers, NoteSaveInput } from "@/features/notes/types";
 import { useNoteCollections } from "@/features/notes/hooks/useNoteCollections";
 import { useSplitResize } from "@/features/notes/hooks/useSplitResize";
 import { Sidebar } from "@/features/notebooks/components/Sidebar";
-import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
 import { Tour } from "@/features/tour/components/Tour";
-import { useHashRoute } from "@/app/router/useHashRoute";
+import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
+import { useWorkspaceNavigation } from "@/shared/hooks/useWorkspaceNavigation";
 import { DESKTOP_QUERY, trashRetentionMs } from "@/shared/lib/constants";
 import { countTagUsageMap } from "@/shared/lib/notes";
+import { toMainView } from "@/shared/lib/workspacePaths";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import { subscribeToNoteStoreSync } from "@/shared/stores/crossTabSync";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
@@ -35,35 +37,28 @@ const App = () => {
   const notebooks = useNoteStore((state) => state.notebooks);
   const allTags = useNoteStore((state) => state.tags);
   const createTag = useNoteStore((state) => state.createTag);
-  const activeNotebookId = useNoteStore((state) => state.activeNotebookId);
+  const storeActiveNotebookId = useNoteStore((state) => state.activeNotebookId);
   const setActiveNotebook = useNoteStore((state) => state.setActiveNotebook);
 
   const retentionDays = useSettingsStore((state) => state.trash.retentionDays);
-  const presentation = useSettingsStore((state) => state.editor.presentation);
 
   const startAddingNotebook = useUIStore((state) => state.startAddingNotebook);
-  const isSettingsOpen = useUIStore((state) => state.isSettingsOpen);
-  const closeSettings = useUIStore((state) => state.closeSettings);
-  const isSearchOpen = useUIStore((state) => state.isSearchOpen);
-  const openSearch = useUIStore((state) => state.openSearch);
-  const closeSearch = useUIStore((state) => state.closeSearch);
-  const view = useUIStore((state) => state.view);
-  const showNotes = useUIStore((state) => state.showNotes);
-  const selectedNoteId = useUIStore((state) => state.selectedNoteId);
-  const selectNote = useUIStore((state) => state.selectNote);
-  const editorNoteId = useUIStore((state) => state.editorNoteId);
-  const isCreatingNote = useUIStore((state) => state.isCreatingNote);
-  const newNoteSeed = useUIStore((state) => state.newNoteSeed);
-  const openNoteModal = useUIStore((state) => state.openNoteModal);
-  const openCreateNoteModal = useUIStore((state) => state.openCreateNoteModal);
-  const closeNoteModal = useUIStore((state) => state.closeNoteModal);
-  const activeTags = useUIStore((state) => state.activeTags);
-  const toggleTag = useUIStore((state) => state.toggleTag);
-  const clearTagFilter = useUIStore((state) => state.clearTagFilter);
-  const isShortcutHelpOpen = useUIStore((state) => state.isShortcutHelpOpen);
-  const openShortcutHelp = useUIStore((state) => state.openShortcutHelp);
-  const closeShortcutHelp = useUIStore((state) => state.closeShortcutHelp);
   const isTourOpen = useUIStore((state) => state.isTourOpen);
+  const newNoteSeed = useUIStore((state) => state.newNoteSeed);
+  const clearNewNoteSeed = useUIStore((state) => state.clearNewNoteSeed);
+
+  const route = useWorkspaceRoute();
+  const view = toMainView(route.base);
+  const navigation = useWorkspaceNavigation();
+  const {
+    openNoteInNotebook,
+    replaceWithNote,
+    openSettings,
+    openSearch,
+    openShortcuts,
+    closeOverlay,
+    toggleTag,
+  } = navigation;
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -78,24 +73,52 @@ const App = () => {
 
   useEffect(() => subscribeToNoteStoreSync(), []);
 
-  useEffect(() => {
-    const visible = notebooks.filter((notebook) => notebook.deletedAt === null);
-    if (visible.length === 0) {
-      if (activeNotebookId !== null) setActiveNotebook(null);
-      return;
-    }
-    if (
-      !activeNotebookId ||
-      !visible.some((notebook) => notebook.id === activeNotebookId)
-    ) {
-      setActiveNotebook(visible[0].id);
-    }
-  }, [notebooks, activeNotebookId, setActiveNotebook]);
-
   const visibleNotebooks = useMemo(
     () => notebooks.filter((notebook) => notebook.deletedAt === null),
     [notebooks],
   );
+
+  useEffect(() => {
+    if (visibleNotebooks.length === 0) {
+      if (storeActiveNotebookId !== null) setActiveNotebook(null);
+      return;
+    }
+    if (
+      !storeActiveNotebookId ||
+      !visibleNotebooks.some(
+        (notebook) => notebook.id === storeActiveNotebookId,
+      )
+    ) {
+      setActiveNotebook(visibleNotebooks[0].id);
+    }
+  }, [visibleNotebooks, storeActiveNotebookId, setActiveNotebook]);
+
+  // The notebook in the URL is the source of truth; remember it as the default
+  // for drafts opened from other views.
+  useEffect(() => {
+    if (
+      route.base === "notebook" &&
+      route.notebookId &&
+      visibleNotebooks.some((notebook) => notebook.id === route.notebookId)
+    ) {
+      setActiveNotebook(route.notebookId);
+    }
+  }, [route.base, route.notebookId, visibleNotebooks, setActiveNotebook]);
+
+  const wasDraftRef = useRef(false);
+  useEffect(() => {
+    if (route.isNewNote) {
+      wasDraftRef.current = true;
+      return;
+    }
+    if (wasDraftRef.current) {
+      wasDraftRef.current = false;
+      clearNewNoteSeed();
+    }
+  }, [route.isNewNote, clearNewNoteSeed]);
+
+  const activeNotebookId =
+    route.base === "notebook" ? route.notebookId : storeActiveNotebookId;
   const activeNotebook = useMemo(
     () =>
       visibleNotebooks.find((notebook) => notebook.id === activeNotebookId) ??
@@ -111,34 +134,21 @@ const App = () => {
     [visibleNotebooks],
   );
 
+  const activeTags = route.tags;
   const isFiltering = activeTags.length > 0;
   const tagFilterLabel = activeTags.map((tag) => `#${tag}`).join(", ");
   const { activeNotes, favoriteNotes, pinnedNotes, allNotes, recentNotes } =
     useNoteCollections({ notebooks, activeNotebook, activeTags, view });
 
   const isWide = useMediaQuery(DESKTOP_QUERY);
-  useHashRoute(isWide);
   useLaunchIntent();
-
-  // Stable callbacks so the tour's memoized steps don't rebuild each render.
-  const openTourEditor = useCallback(() => {
-    if (visibleNotebooks.length === 0) return;
-    if (presentation === "split" && isWide) selectNote(null);
-    openCreateNoteModal();
-  }, [
-    visibleNotebooks.length,
-    presentation,
-    isWide,
-    selectNote,
-    openCreateNoteModal,
-  ]);
-  const closeTourEditor = useCallback(() => closeNoteModal(), [closeNoteModal]);
 
   const session = useEditorSession({
     notebooks,
     visibleNotebookCount: visibleNotebooks.length,
     isWide,
     view,
+    route,
   });
   const {
     editorNote,
@@ -146,15 +156,21 @@ const App = () => {
     isSplitEnabled,
     showSplitPane,
     showNoteModal,
+    isCreatingNote,
     openCreateNote,
-    openEditNote,
+    selectNone,
+    handleSelectNote,
     handleListOpen,
     handleEditorDirtyChange,
+    allowNextNavigation,
+    blocker,
+    confirmBlockedNavigation,
+    cancelBlockedNavigation,
   } = session;
 
   const actions = useNoteActions({
     closeSidebar,
-    selectNone: session.selectNone,
+    selectNone,
   });
   const {
     persistNote,
@@ -165,8 +181,6 @@ const App = () => {
     requestMoveNote,
     deleteNote,
   } = actions;
-
-  const handleSelectNote = session.handleSelectNote;
 
   const {
     isResizing,
@@ -179,52 +193,49 @@ const App = () => {
     return () => document.body.classList.remove("split-open");
   }, [showSplitPane]);
 
-  const openNoteInNotebook = useCallback(
+  // Stable callbacks so the tour's memoized steps don't rebuild each render.
+  const openTourEditor = useCallback(() => {
+    openCreateNote();
+  }, [openCreateNote]);
+  const closeTourEditor = useCallback(() => {
+    selectNone();
+  }, [selectNone]);
+
+  const handleOpenNoteInNotebook = useCallback(
     (note: Note) => {
-      setActiveNotebook(note.notebookId);
-      showNotes();
-      clearTagFilter();
-      openEditNote(note);
+      openNoteInNotebook(note.notebookId, note.id);
     },
-    [setActiveNotebook, showNotes, clearTagFilter, openEditNote],
+    [openNoteInNotebook],
   );
 
   const openSearchNote = useCallback(
     (note: Note) => {
       if (isSplitEnabled) {
         handleSelectNote(note);
-        closeSearch();
         return;
       }
-      openNoteInNotebook(note);
-      closeSearch();
+      openNoteInNotebook(note.notebookId, note.id);
     },
-    [isSplitEnabled, handleSelectNote, closeSearch, openNoteInNotebook],
+    [isSplitEnabled, handleSelectNote, openNoteInNotebook],
   );
 
   const handleNoteSave = useCallback(
     (noteData: NoteSaveInput): Note | undefined => {
-      const targetId = isCreatingNote ? null : editorNoteId;
+      const targetId = route.isNewNote ? null : route.noteId;
       const result = persistNote(targetId, noteData);
-      if (isCreatingNote && result) {
-        openNoteModal(result.id);
+      if (route.isNewNote && result) {
+        allowNextNavigation();
+        replaceWithNote(result.id);
       }
       return result;
     },
-    [isCreatingNote, editorNoteId, persistNote, openNoteModal],
-  );
-
-  const handleSplitSave = useCallback(
-    (noteData: NoteSaveInput): Note | undefined => {
-      const targetId = isCreatingNote ? null : selectedNoteId;
-      const result = persistNote(targetId, noteData);
-      if (isCreatingNote && result) {
-        closeNoteModal();
-        selectNote(result.id);
-      }
-      return result;
-    },
-    [isCreatingNote, selectedNoteId, persistNote, closeNoteModal, selectNote],
+    [
+      route.isNewNote,
+      route.noteId,
+      persistNote,
+      allowNextNavigation,
+      replaceWithNote,
+    ],
   );
 
   const tagUsage = useMemo(() => countTagUsageMap(notebooks), [notebooks]);
@@ -255,42 +266,34 @@ const App = () => {
     setSidebarOpen(true);
   }, [startAddingNotebook]);
 
-  const hasModalNote =
-    !isSplitEnabled && (isCreatingNote || editorNote !== null);
+  const isSettingsOpen = route.overlay?.kind === "settings";
+  const isSearchOpen = route.overlay?.kind === "search";
+  const isShortcutHelpOpen = route.overlay?.kind === "shortcuts";
+  const isBlocked = blocker.state === "blocked";
+
   const anyModalOpen =
-    isSettingsOpen ||
-    isSearchOpen ||
-    hasModalNote ||
+    route.overlay !== null ||
+    showNoteModal ||
     Boolean(actions.confirm) ||
     Boolean(actions.moveNoteTarget) ||
-    isShortcutHelpOpen ||
-    isTourOpen;
+    isTourOpen ||
+    isBlocked;
 
   useActionHotkey("newNote", openCreateNote, { enabled: !anyModalOpen });
-  useActionHotkey(
-    "openSearch",
-    () => {
-      if (isSearchOpen) closeSearch();
-      else openSearch();
-    },
-    {
-      enabled:
-        !isSearchOpen &&
-        !isSettingsOpen &&
-        !hasModalNote &&
-        !actions.confirm &&
-        !actions.moveNoteTarget &&
-        !isShortcutHelpOpen &&
-        !isTourOpen,
-    },
-  );
+  useActionHotkey("openSearch", () => openSearch(), {
+    enabled: !anyModalOpen,
+  });
   useActionHotkey("toggleTheme", toggleTheme, { enabled: !anyModalOpen });
-  useActionHotkey("shortcutHelp", openShortcutHelp, { enabled: !anyModalOpen });
+  useActionHotkey("shortcutHelp", () => openShortcuts(), {
+    enabled: !anyModalOpen,
+  });
 
   return (
     <>
       <Sidebar
         open={sidebarOpen}
+        base={route.base}
+        activeNotebookId={route.base === "notebook" ? route.notebookId : null}
         onClose={closeSidebar}
         onNewNote={openCreateNote}
         onTogglePin={actions.toggleNotebookPin}
@@ -304,7 +307,7 @@ const App = () => {
 
       <div className="app-content">
         <main className="main">
-          <Header onOpenSidebar={openSidebar} />
+          <Header isSettingsOpen={isSettingsOpen} onOpenSidebar={openSidebar} />
 
           <MainPanel
             view={view}
@@ -323,13 +326,13 @@ const App = () => {
             notebookNames={notebookNames}
             hasVisibleNotebooks={visibleNotebooks.length > 0}
             isSplitEnabled={isSplitEnabled}
-            selectedNoteId={selectedNoteId}
-            selectionDisabled={isSplitEnabled && selectedNoteId !== null}
+            selectedNoteId={route.noteId}
+            selectionDisabled={isSplitEnabled && route.noteId !== null}
             handlers={handlers}
             onArchiveSelected={actions.archiveNotes}
             onUnarchiveSelected={actions.unarchiveNotes}
-            onOpenRecent={openNoteInNotebook}
-            onOpenStatsNote={openNoteInNotebook}
+            onOpenRecent={handleOpenNoteInNotebook}
+            onOpenStatsNote={handleOpenNoteInNotebook}
             onNewNote={openCreateNote}
             onCreateNotebook={handleCreateNotebook}
           />
@@ -348,26 +351,30 @@ const App = () => {
             isResizing={isResizing}
             onResizeStart={startResize}
             onResizeKeyDown={onSplitResizeKeyDown}
-            onSave={handleSplitSave}
+            onSave={handleNoteSave}
             onCreateTag={createTag}
             onDeleteTag={actions.deleteTag}
             onDelete={actions.deleteNoteById}
             onDirtyChange={handleEditorDirtyChange}
-            onClose={session.selectNone}
+            onClose={selectNone}
           />
         )}
       </div>
 
       <WorkspaceModals
         isSettingsOpen={isSettingsOpen}
-        onCloseSettings={closeSettings}
+        settingsSection={
+          route.overlay?.kind === "settings" ? route.overlay.section : "general"
+        }
+        onSelectSettingsSection={openSettings}
+        onCloseSettings={closeOverlay}
         isSearchOpen={isSearchOpen}
+        activeTags={activeTags}
         onOpenSearchNote={openSearchNote}
-        onCloseSearch={closeSearch}
-        onNewNote={openCreateNote}
+        onCloseSearch={closeOverlay}
         onCreateNotebook={handleCreateNotebook}
         isShortcutHelpOpen={isShortcutHelpOpen}
-        onCloseShortcutHelp={closeShortcutHelp}
+        onCloseShortcutHelp={closeOverlay}
         showNoteModal={showNoteModal}
         editorNote={editorNote}
         activeNotebookId={activeNotebookId}
@@ -381,11 +388,12 @@ const App = () => {
         onCreateTag={createTag}
         onDeleteTag={actions.deleteTag}
         onDeleteNoteById={actions.deleteNoteById}
-        onCloseNoteModal={closeNoteModal}
+        onCloseNoteModal={selectNone}
         confirm={actions.confirm}
         onConfirmDeleteNotebook={actions.confirmDeleteNotebook}
-        pendingSelectNoteId={session.pendingSelectNoteId}
-        onConfirmPendingSelect={session.handlePendingSelect}
+        isNavigationBlocked={isBlocked}
+        onConfirmNavigationBlock={confirmBlockedNavigation}
+        onCancelNavigationBlock={cancelBlockedNavigation}
         moveNoteTarget={actions.moveNoteTarget}
         onMoveNoteToNotebook={actions.moveNoteToNotebook}
         onCloseMoveNote={actions.closeMoveNote}

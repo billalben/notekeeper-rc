@@ -1,9 +1,11 @@
 import { useTranslation } from "react-i18next";
-import { useUIStore, type MainView } from "@/shared/stores/useUIStore";
+import { useNavigate } from "react-router";
+import { basePath } from "@/shared/lib/workspacePaths";
+import type { BaseView } from "@/shared/types/route";
 import { SidebarRow } from "./SidebarRow";
 
 interface QuickLinksProps {
-  view: MainView;
+  base: BaseView;
   totalNotes: number;
   pinnedCount: number;
   favoriteCount: number;
@@ -12,7 +14,7 @@ interface QuickLinksProps {
 }
 
 export const QuickLinks = ({
-  view,
+  base,
   totalNotes,
   pinnedCount,
   favoriteCount,
@@ -20,13 +22,10 @@ export const QuickLinks = ({
   onNavigate,
 }: QuickLinksProps) => {
   const { t } = useTranslation();
-  const openAllNotes = useUIStore((state) => state.openAllNotes);
-  const openPinned = useUIStore((state) => state.openPinned);
-  const openFavorites = useUIStore((state) => state.openFavorites);
-  const openRecent = useUIStore((state) => state.openRecent);
+  const navigate = useNavigate();
 
-  const open = (action: () => void) => () => {
-    action();
+  const open = (target: BaseView) => () => {
+    navigate(basePath(target));
     onNavigate();
   };
 
@@ -36,29 +35,29 @@ export const QuickLinks = ({
         icon="note_stack"
         label={t("sidebar.allNotes")}
         count={totalNotes}
-        selected={view === "all"}
-        onClick={open(openAllNotes)}
+        selected={base === "all"}
+        onClick={open("all")}
       />
       <SidebarRow
         icon="push_pin"
         label={t("sidebar.pinned")}
         count={pinnedCount}
-        selected={view === "pinned"}
-        onClick={open(openPinned)}
+        selected={base === "pinned"}
+        onClick={open("pinned")}
       />
       <SidebarRow
         icon="star"
         label={t("sidebar.favorites")}
         count={favoriteCount}
-        selected={view === "favorites"}
-        onClick={open(openFavorites)}
+        selected={base === "favorites"}
+        onClick={open("favorites")}
       />
       <SidebarRow
         icon="history"
         label={t("sidebar.recent")}
         count={recentCount}
-        selected={view === "recent"}
-        onClick={open(openRecent)}
+        selected={base === "recent"}
+        onClick={open("recent")}
       />
     </div>
   );

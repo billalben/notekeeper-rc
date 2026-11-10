@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { NoteModal } from "@/features/notes/components/NoteModal";
 import { MoveNoteModal } from "@/features/notes/components/MoveNoteModal";
 import type { NoteSaveInput } from "@/features/notes/types";
+import type { SettingsSection } from "@/shared/types";
 import type { Note, Notebook } from "@/shared/types";
 import { ConfirmModal } from "@/shared/ui/ConfirmModal";
 
@@ -28,11 +29,13 @@ const ShortcutHelpOverlay = lazy(() =>
 
 interface WorkspaceModalsProps {
   isSettingsOpen: boolean;
+  settingsSection: SettingsSection;
+  onSelectSettingsSection: (section: SettingsSection) => void;
   onCloseSettings: () => void;
   isSearchOpen: boolean;
+  activeTags: string[];
   onOpenSearchNote: (note: Note) => void;
   onCloseSearch: () => void;
-  onNewNote: () => void;
   onCreateNotebook: () => void;
   isShortcutHelpOpen: boolean;
   onCloseShortcutHelp: () => void;
@@ -52,8 +55,9 @@ interface WorkspaceModalsProps {
   onCloseNoteModal: () => void;
   confirm: { title: string } | null;
   onConfirmDeleteNotebook: (isConfirm: boolean) => void;
-  pendingSelectNoteId: string | null;
-  onConfirmPendingSelect: (isConfirm: boolean) => void;
+  isNavigationBlocked: boolean;
+  onConfirmNavigationBlock: () => void;
+  onCancelNavigationBlock: () => void;
   moveNoteTarget: Note | null;
   onMoveNoteToNotebook: (targetNotebookId: string) => void;
   onCloseMoveNote: () => void;
@@ -62,11 +66,13 @@ interface WorkspaceModalsProps {
 /** All workspace dialogs and overlays, rendered at the App root. */
 export const WorkspaceModals = ({
   isSettingsOpen,
+  settingsSection,
+  onSelectSettingsSection,
   onCloseSettings,
   isSearchOpen,
+  activeTags,
   onOpenSearchNote,
   onCloseSearch,
-  onNewNote,
   onCreateNotebook,
   isShortcutHelpOpen,
   onCloseShortcutHelp,
@@ -86,8 +92,9 @@ export const WorkspaceModals = ({
   onCloseNoteModal,
   confirm,
   onConfirmDeleteNotebook,
-  pendingSelectNoteId,
-  onConfirmPendingSelect,
+  isNavigationBlocked,
+  onConfirmNavigationBlock,
+  onCancelNavigationBlock,
   moveNoteTarget,
   onMoveNoteToNotebook,
   onCloseMoveNote,
@@ -125,13 +132,16 @@ export const WorkspaceModals = ({
         />
       )}
 
-      {pendingSelectNoteId && (
+      {isNavigationBlocked && (
         <ConfirmModal
           heading={t("editor.unsavedTitle")}
           description={t("editor.unsavedSwitchDescription")}
           confirmLabel={t("editor.discard")}
           stacked
-          onConfirm={onConfirmPendingSelect}
+          onConfirm={(isConfirm) => {
+            if (isConfirm) onConfirmNavigationBlock();
+            else onCancelNavigationBlock();
+          }}
         />
       )}
 
@@ -146,16 +156,21 @@ export const WorkspaceModals = ({
 
       {isSettingsOpen && (
         <Suspense fallback={null}>
-          <SettingsModal onClose={onCloseSettings} />
+          <SettingsModal
+            section={settingsSection}
+            isShortcutHelpOpen={isShortcutHelpOpen}
+            onSelectSection={onSelectSettingsSection}
+            onClose={onCloseSettings}
+          />
         </Suspense>
       )}
 
       {isSearchOpen && (
         <Suspense fallback={null}>
           <CommandPalette
+            activeTags={activeTags}
             onOpenNote={onOpenSearchNote}
             onClose={onCloseSearch}
-            onNewNote={onNewNote}
             onCreateNotebook={onCreateNotebook}
           />
         </Suspense>

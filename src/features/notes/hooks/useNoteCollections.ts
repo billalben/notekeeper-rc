@@ -11,7 +11,7 @@ import {
   withMoveFlags,
   withoutMoveFlags,
 } from "@/shared/lib/notes";
-import type { MainView } from "@/shared/stores/useUIStore";
+import type { MainView } from "@/shared/types/route";
 import type { NoteWithMoveFlags } from "../types";
 
 interface UseNoteCollectionsInput {

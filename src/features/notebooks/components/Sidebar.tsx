@@ -1,9 +1,11 @@
 import { useMemo, useRef, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 import logoLight from "@/assets/logo-light.svg";
 import logoDark from "@/assets/logo-dark.svg";
 import { useSidebarResize } from "@/features/notebooks/hooks/useSidebarResize";
 import { computeSidebarCounts } from "@/features/notebooks/lib/sidebarCounts";
+import { basePath } from "@/shared/lib/workspacePaths";
 import { isActiveNote } from "@/shared/lib/notes";
 import { formatChord } from "@/shared/lib/shortcuts";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
@@ -12,6 +14,7 @@ import {
   SIDEBAR_WIDTH_MIN,
   useSettingsStore,
 } from "@/shared/stores/useSettingsStore";
+import type { BaseView } from "@/shared/types/route";
 import type { Notebook } from "@/shared/types";
 import { useUIStore } from "@/shared/stores/useUIStore";
 import { Icon } from "@/shared/ui/Icon";
@@ -24,6 +27,8 @@ import { SidebarSection } from "./sidebar/SidebarSection";
 
 interface SidebarProps {
   open: boolean;
+  base: BaseView;
+  activeNotebookId: string | null;
   onClose: () => void;
   onNewNote: () => void;
   onTogglePin: (notebook: Notebook) => void;
@@ -32,15 +37,16 @@ interface SidebarProps {
 
 export const Sidebar = ({
   open,
+  base,
+  activeNotebookId,
   onClose,
   onNewNote,
   onTogglePin,
   onRequestDeleteNotebook,
 }: SidebarProps) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const notebooks = useNoteStore((state) => state.notebooks);
-  const activeNotebookId = useNoteStore((state) => state.activeNotebookId);
-  const setActiveNotebook = useNoteStore((state) => state.setActiveNotebook);
   const renameNotebook = useNoteStore((state) => state.renameNotebook);
   const moveNotebook = useNoteStore((state) => state.moveNotebook);
 
@@ -54,9 +60,6 @@ export const Sidebar = ({
 
   const isAdding = useUIStore((state) => state.isAddingNotebook);
   const startAddingNotebook = useUIStore((state) => state.startAddingNotebook);
-  const view = useUIStore((state) => state.view);
-  const showNotes = useUIStore((state) => state.showNotes);
-  const clearTagFilter = useUIStore((state) => state.clearTagFilter);
 
   const sidebarWidth = useSettingsStore((state) => state.sidebar.width);
   const {
@@ -76,9 +79,7 @@ export const Sidebar = ({
   } = useMemo(() => computeSidebarCounts(notebooks), [notebooks]);
 
   const selectNotebook = (notebookId: string) => {
-    setActiveNotebook(notebookId);
-    clearTagFilter();
-    showNotes();
+    navigate(basePath("notebook", notebookId));
     onClose();
   };
 
@@ -162,7 +163,7 @@ export const Sidebar = ({
         onKeyDown={handleNavKeyDown}
       >
         <QuickLinks
-          view={view}
+          base={base}
           totalNotes={totalNotes}
           pinnedCount={pinnedCount}
           favoriteCount={favoriteCount}
@@ -193,7 +194,7 @@ export const Sidebar = ({
             <NavItem
               key={notebook.id}
               notebook={notebook}
-              isActive={notebook.id === activeNotebookId && view === "notes"}
+              isActive={notebook.id === activeNotebookId && base === "notebook"}
               noteCount={notebook.notes.filter(isActiveNote).length}
               onSelect={selectNotebook}
               onRename={renameNotebook}
@@ -216,7 +217,7 @@ export const Sidebar = ({
         </SidebarSection>
 
         <MoreSection
-          view={view}
+          base={base}
           trashedCount={trashedCount}
           archivedCount={archivedCount}
           onNavigate={onClose}

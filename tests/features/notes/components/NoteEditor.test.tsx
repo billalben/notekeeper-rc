@@ -6,7 +6,7 @@ import { NoteEditor } from "@/features/notes/components/NoteEditor";
 import type { NoteSaveInput } from "@/features/notes/types";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { makeNote, makeNotebook } from "@tests/factories";
-import { renderWithProviders } from "@tests/test-utils";
+import { renderWithRouter } from "@tests/test-utils";
 
 const notebook = makeNotebook({ id: "nb-1", name: "Work" });
 
@@ -33,7 +33,7 @@ const renderEditor = (
     ...overrides,
   };
 
-  renderWithProviders(<NoteEditor {...props} />);
+  renderWithRouter(<NoteEditor {...props} />);
 
   return { props, onSave };
 };

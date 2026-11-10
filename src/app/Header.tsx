@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useWorkspaceNavigation } from "@/shared/hooks/useWorkspaceNavigation";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { useThemeStore } from "@/shared/stores/useThemeStore";
-import { useUIStore } from "@/shared/stores/useUIStore";
 import { formatChord } from "@/shared/lib/shortcuts";
 import { IconButton } from "@/shared/ui/IconButton";
 
 interface HeaderProps {
+  isSettingsOpen: boolean;
   onOpenSidebar: () => void;
 }
 
@@ -23,12 +24,9 @@ const greetingKey = (hour: number) =>
             ? "evening"
             : "night";
 
-export const Header = ({ onOpenSidebar }: HeaderProps) => {
+export const Header = ({ isSettingsOpen, onOpenSidebar }: HeaderProps) => {
   const { t, i18n } = useTranslation();
-  const openSettings = useUIStore((state) => state.openSettings);
-  const openSearch = useUIStore((state) => state.openSearch);
-  const openShortcutHelp = useUIStore((state) => state.openShortcutHelp);
-  const isSettingsOpen = useUIStore((state) => state.isSettingsOpen);
+  const { openSettings, openSearch, openShortcuts } = useWorkspaceNavigation();
   const theme = useThemeStore((state) => state.theme);
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
   const searchChord = useSettingsStore((state) => state.shortcuts.openSearch);
@@ -77,7 +75,7 @@ export const Header = ({ onOpenSidebar }: HeaderProps) => {
           label={t("header.searchNotes")}
           className="search-btn"
           data-tour="search"
-          onClick={openSearch}
+          onClick={() => openSearch()}
         />
       )}
 
@@ -90,7 +88,7 @@ export const Header = ({ onOpenSidebar }: HeaderProps) => {
           label={t("header.keyboardShortcuts")}
           className="shortcut-help-btn"
           data-tour="shortcuts"
-          onClick={openShortcutHelp}
+          onClick={() => openShortcuts()}
         />
       )}
 

@@ -1,5 +1,6 @@
 import "@/app/i18n";
 import { render, type RenderOptions } from "@testing-library/react";
+import { MemoryRouter, type InitialEntry } from "react-router";
 import { afterEach } from "vitest";
 import type { ReactElement } from "react";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
@@ -31,3 +32,17 @@ export const renderWithProviders = (
   ui: ReactElement,
   options?: Omit<RenderOptions, "wrapper">,
 ) => render(ui, options);
+
+interface RouterRenderOptions extends Omit<RenderOptions, "wrapper"> {
+  initialEntries?: InitialEntry[];
+}
+
+/** Render a component inside a memory router. */
+export const renderWithRouter = (
+  ui: ReactElement,
+  { initialEntries = ["/all"], ...options }: RouterRenderOptions = {},
+) =>
+  render(
+    <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>,
+    options,
+  );

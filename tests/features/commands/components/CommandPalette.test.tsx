@@ -6,7 +6,7 @@ import { CommandPalette } from "@/features/commands/components/CommandPalette";
 import { SEARCH_HISTORY_STORAGE_KEY } from "@/shared/stores/storageKeys";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import { makeNote, makeNotebook } from "@tests/factories";
-import { renderWithProviders } from "@tests/test-utils";
+import { renderWithRouter } from "@tests/test-utils";
 
 const renderPalette = (
   overrides: Partial<Parameters<typeof CommandPalette>[0]> = {},
@@ -17,14 +17,14 @@ const renderPalette = (
   }
 
   const props = {
+    activeTags: [],
     onOpenNote: vi.fn(),
     onClose: vi.fn(),
-    onNewNote: vi.fn(),
     onCreateNotebook: vi.fn(),
     ...overrides,
   };
 
-  renderWithProviders(<CommandPalette {...props} />);
+  renderWithRouter(<CommandPalette {...props} />);
 
   return props;
 };
@@ -181,7 +181,7 @@ describe("CommandPalette", () => {
     expect(disabled).toBeDefined();
     await user.click(disabled as HTMLElement);
 
-    expect(props.onNewNote).not.toHaveBeenCalled();
+    expect(props.onClose).not.toHaveBeenCalled();
   });
 
   it("applies a recent search from the history list", async () => {
