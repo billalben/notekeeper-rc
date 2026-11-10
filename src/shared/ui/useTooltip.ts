@@ -1,23 +1,65 @@
+import {
+  autoUpdate,
+  flip,
+  offset,
+  shift,
+  useDismiss,
+  useFloating,
+  useFocus,
+  useHover,
+  useInteractions,
+  useRole,
+} from "@floating-ui/react";
 import { useCallback, useState } from "react";
 
 const GAP = 4;
+const VIEWPORT_PADDING = 8;
 
-export interface TooltipPosition {
-  top: number;
-  left: number;
-}
+/**
+ * Wires a hover/focus tooltip to an anchor element. Returns the floating refs,
+ * positioning styles, and the prop getters to spread on the trigger and the
+ * tooltip itself. Pass the label so an empty label disables the interactions.
+ */
+export const useTooltip = (label?: string) => {
+  const enabled = Boolean(label);
+  const [open, setOpen] = useState(false);
 
-/** Positions a tooltip below an anchor element; call from show/hide handlers. */
-export const useTooltip = () => {
-  const [position, setPosition] = useState<TooltipPosition | null>(null);
+  const { refs, floatingStyles, context } = useFloating({
+    open,
+    onOpenChange: setOpen,
+    placement: "bottom",
+    whileElementsMounted: autoUpdate,
+    middleware: [offset(GAP), flip(), shift({ padding: VIEWPORT_PADDING })],
+  });
 
-  const show = useCallback((anchor: HTMLElement | null) => {
-    if (!anchor) return;
-    const { top, left, height, width } = anchor.getBoundingClientRect();
-    setPosition({ top: top + height + GAP, left: left + width / 2 });
-  }, []);
+  const hover = useHover(context, { enabled });
+  const focus = useFocus(context, { enabled });
+  const dismiss = useDismiss(context, { enabled });
+  const role = useRole(context, { role: "tooltip", enabled });
 
-  const hide = useCallback(() => setPosition(null), []);
+  const { getReferenceProps, getFloatingProps } = useInteractions([
+    hover,
+    focus,
+    dismiss,
+    role,
+  ]);
 
-  return { position, show, hide };
+  const setReference = useCallback(
+    (node: Element | null) => refs.setReference(node),
+    [refs],
+  );
+
+  const setFloating = useCallback(
+    (node: HTMLElement | null) => refs.setFloating(node),
+    [refs],
+  );
+
+  return {
+    open: enabled && open,
+    setReference,
+    setFloating,
+    floatingStyles,
+    getReferenceProps,
+    getFloatingProps,
+  };
 };

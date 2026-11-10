@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Icon } from "@/shared/ui/Icon";
 
 interface SidebarSectionProps {
   id: string;
@@ -73,12 +74,7 @@ export const SidebarSection = ({
           onClick={onToggle}
           data-sidebar-nav-item
         >
-          <span
-            className="material-symbols-rounded sidebar-section-chevron"
-            aria-hidden="true"
-          >
-            expand_more
-          </span>
+          <Icon name="expand_more" className="sidebar-section-chevron" />
           <span className="text text-label-large sidebar-section-title">
             {title}
           </span>

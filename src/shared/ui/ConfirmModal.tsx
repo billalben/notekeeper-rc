@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
-import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { Button } from "./Button";
+import { Dialog, DialogDescription, DialogTitle } from "./Dialog";
 
 interface ConfirmModalProps {
   title?: string;
@@ -28,8 +28,14 @@ export const ConfirmModal = ({
   });
 
   return (
-    <>
-      <div className={`modal${stacked ? " modal-stacked" : ""}`}>
+    <Dialog
+      contentClassName={`modal${stacked ? " modal-stacked" : ""}`}
+      overlayClassName={`overlay modal-overlay${stacked ? " modal-stacked" : ""}`}
+      onOpenChange={(open) => {
+        if (!open) onConfirm(false);
+      }}
+    >
+      <DialogTitle asChild>
         <h3 className="modal-title text-title-medium">
           {heading ?? (
             <Trans
@@ -39,27 +45,18 @@ export const ConfirmModal = ({
             />
           )}
         </h3>
-        {description && (
+      </DialogTitle>
+      {description && (
+        <DialogDescription asChild>
           <p className="modal-description text-body-medium">{description}</p>
-        )}
-        <div className="modal-footer">
-          <Button onClick={() => onConfirm(false)}>{t("common.cancel")}</Button>
-          <Button variant="fill" onClick={() => onConfirm(true)}>
-            {confirmLabel ?? t("confirm.delete")}
-          </Button>
-        </div>
+        </DialogDescription>
+      )}
+      <div className="modal-footer">
+        <Button onClick={() => onConfirm(false)}>{t("common.cancel")}</Button>
+        <Button variant="fill" onClick={() => onConfirm(true)}>
+          {confirmLabel ?? t("confirm.delete")}
+        </Button>
       </div>
-      <div
-        className={`overlay modal-overlay${stacked ? " modal-stacked" : ""}`}
-        onClick={(event) => {
-          if (
-            useSettingsStore.getState().editor.closeModalOnBackdropClick &&
-            event.target === event.currentTarget
-          ) {
-            onConfirm(false);
-          }
-        }}
-      />
-    </>
+    </Dialog>
   );
 };

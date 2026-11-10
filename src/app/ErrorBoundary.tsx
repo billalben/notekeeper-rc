@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { ErrorBoundary as ReactErrorBoundary } from "react-error-boundary";
 import i18n from "@/app/i18n";
 import { downloadBackupFile } from "@/shared/lib/export";
+import { Icon } from "@/shared/ui/Icon";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 
 interface ErrorBoundaryProps {
@@ -27,9 +28,7 @@ const ErrorFallback = () => {
   return (
     <div className="app-error" role="alert">
       <div className="app-error-card">
-        <span className="material-symbols-rounded app-error-icon" aria-hidden>
-          error
-        </span>
+        <Icon name="error" className="app-error-icon" />
         <h1 className="text-headline-small">{i18n.t("errors.title")}</h1>
         <p className="text-body-medium">{i18n.t("errors.description")}</p>
 

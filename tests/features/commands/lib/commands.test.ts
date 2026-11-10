@@ -42,7 +42,7 @@ const command = (
   id,
   group: "app",
   label,
-  icon: "bolt",
+  icon: "add",
   run: () => {},
   ...overrides,
 });

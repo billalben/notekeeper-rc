@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { NoteRevision } from "@/shared/types";
 import { useRelativeTime } from "@/shared/hooks/useRelativeTime";
 import { MarkdownContent } from "@/shared/markdown/MarkdownContent";
-import { MaterialIcon } from "@/shared/ui/MaterialIcon";
+import { Icon } from "@/shared/ui/Icon";
 
 interface NoteHistoryPanelProps {
   revisions: NoteRevision[];
@@ -51,14 +51,14 @@ export const NoteHistoryPanel = ({
             title={t("history.close")}
             onClick={onClose}
           >
-            <MaterialIcon name="close" />
+            <Icon name="close" />
           </button>
         </div>
       </div>
 
       {revisions.length === 0 ? (
         <div className="note-history-empty">
-          <MaterialIcon name="history" />
+          <Icon name="history" />
           <div className="text-title-medium">{t("history.empty")}</div>
           <p className="text-body-small">{t("history.emptyDescription")}</p>
         </div>

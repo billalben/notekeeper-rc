@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { formatChord } from "@/shared/lib/shortcuts";
+import { Icon, type IconName } from "@/shared/ui/Icon";
 
 export type FormatKind = "h" | "b" | "i" | "ul" | "task" | "code";
 export type EditorMode = "edit" | "preview";
@@ -21,7 +22,7 @@ interface FormatButton {
   chord?: string;
   glyph?: string;
   italic?: boolean;
-  icon?: string;
+  icon?: IconName;
 }
 
 const FORMAT_BUTTONS: FormatButton[] = [
@@ -99,11 +100,9 @@ export const NoteToolbar = ({
                 >
                   {button.glyph}
                 </span>
-              ) : (
-                <span className="material-symbols-rounded" aria-hidden="true">
-                  {button.icon}
-                </span>
-              )}
+              ) : button.icon ? (
+                <Icon name={button.icon} />
+              ) : null}
             </button>
           );
         })}

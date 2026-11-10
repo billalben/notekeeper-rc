@@ -6,6 +6,7 @@ import type { Notebook } from "@/shared/types";
 import { type MoveDirection, type MoveFlags } from "@/shared/lib/notes";
 import { MAX_NOTEBOOK_NAME_LENGTH } from "@/shared/lib/constants";
 import { downloadNotebookFile } from "@/shared/lib/export";
+import { Icon } from "@/shared/ui/Icon";
 import { ItemMenu } from "@/shared/ui/ItemMenu";
 
 interface NavItemProps {
@@ -77,12 +78,7 @@ export const NavItem = ({
     >
       {isEditing ? (
         <div className="nav-item-main">
-          <span
-            className="material-symbols-rounded nav-item-icon"
-            aria-hidden="true"
-          >
-            folder
-          </span>
+          <Icon name="folder" className="nav-item-icon" />
           <span className="nav-item-label">
             <input
               ref={inputRef}
@@ -107,24 +103,18 @@ export const NavItem = ({
           onClick={() => onSelect(notebook.id)}
           data-sidebar-nav-item
         >
-          <span
-            className="material-symbols-rounded nav-item-icon"
-            aria-hidden="true"
-          >
-            folder
-          </span>
+          <Icon name="folder" className="nav-item-icon" />
           <span className="nav-item-label">
             <span className="text text-label-large" data-notebook-field>
               {notebook.name}
             </span>
             {notebook.pinned && (
-              <span
-                className="material-symbols-rounded pin-badge"
-                aria-label={t("sidebar.pinnedBadge")}
+              <Icon
+                name="push_pin"
+                className="pin-badge"
+                label={t("sidebar.pinnedBadge")}
                 title={t("sidebar.pinnedBadge")}
-              >
-                push_pin
-              </span>
+              />
             )}
           </span>
           {noteCount > 0 && (

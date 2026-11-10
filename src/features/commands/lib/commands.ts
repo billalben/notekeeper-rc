@@ -3,6 +3,7 @@ import type { MainView } from "@/shared/stores/useUIStore";
 import type { Theme } from "@/shared/stores/useThemeStore";
 import type { ActionId } from "@/shared/lib/shortcuts";
 import type { Notebook, SettingsSection } from "@/shared/types";
+import type { IconName } from "@/shared/ui/Icon";
 
 export type CommandGroup =
   "create" | "navigate" | "notebooks" | "settings" | "app";
@@ -31,7 +32,7 @@ export interface PaletteCommand {
   group: CommandGroup;
   label: string;
   description?: string;
-  icon: string;
+  icon: IconName;
   keywords?: string;
   shortcut?: ActionId;
   disabled?: boolean;
@@ -65,7 +66,7 @@ const VIEW_COMMANDS: Array<{
     | "sidebar.archive"
     | "sidebar.trash"
     | "sidebar.statistics";
-  icon: string;
+  icon: IconName;
   keywords: string;
 }> = [
   {
@@ -115,7 +116,7 @@ const VIEW_COMMANDS: Array<{
 const SETTINGS_SECTIONS: Array<{
   id: SettingsSection;
   labelKey: `settings.sections.${SettingsSection}`;
-  icon: string;
+  icon: IconName;
 }> = [
   {
     id: "general",

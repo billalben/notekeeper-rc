@@ -6,7 +6,8 @@ import type { Note } from "@/shared/types";
 import { useRelativeTime } from "@/shared/hooks/useRelativeTime";
 import type { MoveDirection } from "@/shared/lib/notes";
 import { downloadNoteFile } from "@/shared/lib/export";
-import { ItemMenu } from "@/shared/ui/ItemMenu";
+import { Icon } from "@/shared/ui/Icon";
+import { ItemMenu, type ItemMenuItem } from "@/shared/ui/ItemMenu";
 import { PlainText } from "@/shared/markdown/PlainText";
 
 interface NoteCardProps {
@@ -64,7 +65,7 @@ export const NoteCard = memo(function NoteCard({
 
   const isArchived = note.archivedAt !== null;
 
-  const menuItems = isArchived
+  const menuItems: ItemMenuItem[] = isArchived
     ? [
         {
           key: "unarchive",
@@ -185,31 +186,28 @@ export const NoteCard = memo(function NoteCard({
       <div className="card-title-row">
         {isSelecting && (
           <span className="card-checkbox" aria-hidden="true">
-            <span className="material-symbols-rounded">
-              {isChecked ? "check_box" : "check_box_outline_blank"}
-            </span>
+            <Icon name={isChecked ? "check_box" : "check_box_outline_blank"} />
           </span>
         )}
         <h3 className="card-title text-title-medium">{note.title}</h3>
         {(note.pinned || note.favorite) && (
           <span className="card-badges">
             {note.pinned && (
-              <span
-                className="material-symbols-rounded pin-badge"
-                aria-label={t("card.pinned")}
+              <Icon
+                name="push_pin"
+                className="pin-badge"
+                label={t("card.pinned")}
                 title={t("card.pinned")}
-              >
-                push_pin
-              </span>
+              />
             )}
             {note.favorite && (
-              <span
-                className="material-symbols-rounded card-favorite-badge"
-                aria-label={t("card.favorite")}
+              <Icon
+                name="star"
+                className="card-favorite-badge"
+                label={t("card.favorite")}
                 title={t("card.favorite")}
-              >
-                star
-              </span>
+                filled
+              />
             )}
           </span>
         )}
@@ -219,9 +217,7 @@ export const NoteCard = memo(function NoteCard({
         <div className="card-tags">
           {notebookName && (
             <span className="card-notebook text-label-large">
-              <span className="material-symbols-rounded" aria-hidden="true">
-                folder
-              </span>
+              <Icon name="folder" />
               <span className="card-notebook-name">{notebookName}</span>
             </span>
           )}

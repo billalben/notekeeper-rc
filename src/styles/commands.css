@@ -4,7 +4,7 @@
   overflow-y: auto;
 }
 
-.command-list {
+.command-body [cmdk-list-sizer] {
   list-style: none;
   display: flex;
   flex-direction: column;
@@ -12,7 +12,13 @@
   padding: var(--spacing-1);
 }
 
-.command-group-label {
+.command-body [cmdk-group-items] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+[cmdk-group-heading] {
   padding: var(--spacing-2) var(--spacing-3) var(--spacing-1);
   color: var(--on-surface-variant);
   font-weight: 600;
@@ -59,8 +65,8 @@
   flex-shrink: 0;
 }
 
-.command-result.active .command-icon,
-.command-result.active .command-description {
+.command-result[data-selected="true"] .command-icon,
+.command-result[data-selected="true"] .command-description {
   color: inherit;
   opacity: 0.85;
 }
@@ -70,7 +76,7 @@
   opacity: 0.45;
 }
 
-.command-result.is-disabled.active {
+.command-result.is-disabled[data-selected="true"] {
   background-color: var(--surface-container-low);
   color: var(--on-surface-variant);
 }

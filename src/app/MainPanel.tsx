@@ -11,7 +11,7 @@ import type {
 import type { MainView } from "@/shared/stores/useUIStore";
 import type { Note } from "@/shared/types";
 import { Fab } from "@/shared/ui/Fab";
-import { MaterialIcon } from "@/shared/ui/MaterialIcon";
+import { Icon } from "@/shared/ui/Icon";
 
 const StatisticsView = lazy(() =>
   import("@/features/statistics/components/StatisticsView").then((module) => ({
@@ -203,7 +203,7 @@ export const MainPanel = ({
 
           <div className="note-list" data-note-panel>
             <div className="empty-notes">
-              <MaterialIcon name="note_stack" />
+              <Icon name="note_stack" />
               <div className="text-headline-small">
                 {t("notes.noNotebooks")}
               </div>

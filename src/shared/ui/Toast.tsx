@@ -3,11 +3,12 @@ import { useTranslation } from "react-i18next";
 import type { ToastType } from "@/shared/types";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import type { ToastItem } from "@/shared/stores/useToastStore";
+import { Icon, type IconName } from "@/shared/ui/Icon";
 import { IconButton } from "@/shared/ui/IconButton";
 
 const EXIT_DURATION = 200;
 
-const TYPE_ICONS: Record<ToastType, string> = {
+const TYPE_ICONS: Record<ToastType, IconName> = {
   success: "check_circle",
   error: "error",
   info: "info",
@@ -68,9 +69,7 @@ export const Toast = ({ toast, onDismiss }: ToastProps) => {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <span className="material-symbols-rounded toast-icon" aria-hidden="true">
-        {TYPE_ICONS[toast.type]}
-      </span>
+      <Icon name={TYPE_ICONS[toast.type]} className="toast-icon" />
 
       <div className="toast-content">
         <div className="toast-body">

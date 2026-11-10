@@ -105,7 +105,7 @@
   color: var(--on-surface);
 }
 
-.note-notebook .material-symbols-rounded {
+.note-notebook .icon {
   flex-shrink: 0;
   font-size: 1.6rem;
 }
@@ -173,7 +173,7 @@
   opacity: 0.38;
 }
 
-.note-icon-btn .material-symbols-rounded {
+.note-icon-btn .icon {
   font-size: 1.9rem;
 }
 
@@ -251,7 +251,7 @@
   opacity: 1;
 }
 
-.tag-chip-remove .material-symbols-rounded {
+.tag-chip-remove .icon {
   font-size: 1.6rem;
 }
 
@@ -335,7 +335,7 @@
   color: inherit;
 }
 
-.tag-suggestion .material-symbols-rounded {
+.tag-suggestion .icon {
   color: inherit;
   font-size: 1.8rem;
 }
@@ -367,7 +367,7 @@
   opacity: 1;
 }
 
-.tag-suggestion-delete .material-symbols-rounded {
+.tag-suggestion-delete .icon {
   font-size: 1.8rem;
 }
 
@@ -699,7 +699,7 @@
   color: var(--on-surface);
 }
 
-.note-conflict > .material-symbols-rounded {
+.note-conflict > .icon {
   flex-shrink: 0;
   color: var(--primary);
   font-size: 2.2rem;
@@ -866,7 +866,7 @@
   text-align: center;
 }
 
-.note-history-empty > .material-symbols-rounded {
+.note-history-empty > .icon {
   font-size: 3.2rem;
 }
 

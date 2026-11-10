@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { normalizeHexColor } from "@/shared/lib/accent";
+import { Icon } from "@/shared/ui/Icon";
 import { useThemeStore } from "@/shared/stores/useThemeStore";
 import { toast } from "@/shared/stores/useToastStore";
 import {
@@ -96,14 +97,7 @@ export const SettingsAppearance = () => {
                   aria-pressed={isSelected}
                   onClick={() => setAppearanceSettings({ accent })}
                 >
-                  {isSelected && (
-                    <span
-                      className="material-symbols-rounded"
-                      aria-hidden="true"
-                    >
-                      check
-                    </span>
-                  )}
+                  {isSelected && <Icon name="check" />}
                 </button>
               );
             })}
@@ -116,11 +110,7 @@ export const SettingsAppearance = () => {
               aria-pressed={isCustomAccent}
               onClick={() => setAppearanceSettings({ accent: "custom" })}
             >
-              {isCustomAccent && (
-                <span className="material-symbols-rounded" aria-hidden="true">
-                  check
-                </span>
-              )}
+              {isCustomAccent && <Icon name="check" />}
             </button>
           </div>
         </SettingsRow>

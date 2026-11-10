@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Notebook } from "@/shared/types";
-import { MaterialIcon } from "@/shared/ui/MaterialIcon";
+import { Icon } from "@/shared/ui/Icon";
 
 interface NoteEditorHeaderProps {
   notebooks: Notebook[];
@@ -43,7 +43,7 @@ export const NoteEditorHeader = ({
   return (
     <div className="note-top">
       <label className="note-notebook" title={t("editor.moveToNotebookTitle")}>
-        <MaterialIcon name="folder" />
+        <Icon name="folder" />
         <select
           aria-label={t("editor.notebookLabel")}
           value={notebookValue}
@@ -55,7 +55,7 @@ export const NoteEditorHeader = ({
             </option>
           ))}
         </select>
-        <MaterialIcon name="expand_more" className="note-chevron" />
+        <Icon name="expand_more" className="note-chevron" />
       </label>
 
       <div className="note-actions">
@@ -85,9 +85,7 @@ export const NoteEditorHeader = ({
             }
             onClick={onToggleExpanded}
           >
-            <MaterialIcon
-              name={isExpanded ? "close_fullscreen" : "open_in_full"}
-            />
+            <Icon name={isExpanded ? "close_fullscreen" : "open_in_full"} />
           </button>
         )}
         <button
@@ -97,7 +95,7 @@ export const NoteEditorHeader = ({
           title={copied ? t("editor.copied") : t("editor.copyNote")}
           onClick={onCopy}
         >
-          <MaterialIcon name={copied ? "check" : "content_copy"} />
+          <Icon name={copied ? "check" : "content_copy"} />
         </button>
         <button
           type="button"
@@ -106,7 +104,7 @@ export const NoteEditorHeader = ({
           title={t("editor.downloadMarkdown")}
           onClick={onDownload}
         >
-          <MaterialIcon name="download" />
+          <Icon name="download" />
         </button>
         {historyAvailable && (
           <button
@@ -116,7 +114,7 @@ export const NoteEditorHeader = ({
             title={t("history.title")}
             onClick={onOpenHistory}
           >
-            <MaterialIcon name="history" />
+            <Icon name="history" />
           </button>
         )}
         <span className="note-sep" aria-hidden="true" />
@@ -127,7 +125,7 @@ export const NoteEditorHeader = ({
           title={isModal ? t("editor.closeTitle") : t("editor.closePane")}
           onClick={onClose}
         >
-          <MaterialIcon name="close" />
+          <Icon name="close" />
         </button>
       </div>
     </div>

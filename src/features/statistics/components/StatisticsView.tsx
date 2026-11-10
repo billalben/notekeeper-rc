@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import type { Note } from "@/shared/types";
-import { MaterialIcon } from "@/shared/ui/MaterialIcon";
+import { Icon } from "@/shared/ui/Icon";
 import { formatAverage, formatNumber } from "../lib/format";
 import { computeLibraryStats } from "../lib/stats";
 import { NotebookBars } from "./NotebookBars";
@@ -47,7 +47,7 @@ export const StatisticsView = ({
       <div className="stats-view" data-note-panel>
         <h2 className="title text-title-medium">{t("stats.title")}</h2>
         <div className="empty-notes">
-          <MaterialIcon name="insights" />
+          <Icon name="insights" />
           <div className="text-headline-small">{t("stats.noNotesYet")}</div>
           <p className="text-body-small">{t("stats.noNotesHint")}</p>
           <button

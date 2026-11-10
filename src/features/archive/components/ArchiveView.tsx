@@ -8,10 +8,10 @@ import { downloadNoteFile } from "@/shared/lib/export";
 import { collectArchivedNotes, withoutMoveFlags } from "@/shared/lib/notes";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
+import { Icon } from "@/shared/ui/Icon";
 import { toast } from "@/shared/stores/useToastStore";
 import type { Note } from "@/shared/types";
 import { IconButton } from "@/shared/ui/IconButton";
-import { MaterialIcon } from "@/shared/ui/MaterialIcon";
 import { ArchivedNotePreview } from "./ArchivedNotePreview";
 
 interface ArchiveViewProps {
@@ -120,7 +120,7 @@ export const ArchiveView = ({
 
       {archivedNotes.length === 0 ? (
         <div className="empty-notes">
-          <MaterialIcon name="archive" />
+          <Icon name="archive" />
           <div className="text-headline-small">{t("archive.empty")}</div>
         </div>
       ) : (

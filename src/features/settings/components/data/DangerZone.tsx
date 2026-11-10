@@ -8,6 +8,7 @@ import {
 } from "@/features/settings/lib/dataLabels";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import { toast } from "@/shared/stores/useToastStore";
+import { Icon } from "@/shared/ui/Icon";
 import { SettingsGroup, SettingsRow } from "../SettingsSection";
 
 export const DangerZone = () => {
@@ -141,12 +142,7 @@ export const DangerZone = () => {
         }}
       >
         <div className="settings-confirm-header">
-          <span
-            className="material-symbols-rounded settings-confirm-icon"
-            aria-hidden="true"
-          >
-            warning
-          </span>
+          <Icon name="warning" className="settings-confirm-icon" />
           <h4 id="danger-confirm-title" className="text-title-small">
             {pending
               ? `${t(ACTION_LABEL_KEYS[pending])}?`
@@ -209,9 +205,7 @@ export const DangerZone = () => {
 
         {!pending && (
           <div className="settings-confirm-lock" aria-hidden="true">
-            <span className="material-symbols-rounded settings-confirm-lock-icon">
-              lock
-            </span>
+            <Icon name="lock" className="settings-confirm-lock-icon" />
           </div>
         )}
       </div>

@@ -1,6 +1,13 @@
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useCombobox } from "downshift";
+import {
+  useMemo,
+  useState,
+  type KeyboardEvent,
+  type SyntheticEvent,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { addTag, hasTag, removeTag } from "@/shared/lib/tags";
+import { Icon } from "@/shared/ui/Icon";
 
 const MAX_SUGGESTIONS = 8;
 
@@ -13,6 +20,12 @@ interface NoteTagsProps {
   onDeleteTag: (tag: string) => void;
 }
 
+const preventDownshiftDefault = (event: SyntheticEvent) => {
+  (
+    event.nativeEvent as Event & { preventDownshiftDefault?: boolean }
+  ).preventDownshiftDefault = true;
+};
+
 export const NoteTags = ({
   tags,
   suggestions,
@@ -23,8 +36,6 @@ export const NoteTags = ({
 }: NoteTagsProps) => {
   const { t } = useTranslation();
   const [input, setInput] = useState("");
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [highlightedIndex, setHighlightedIndex] = useState(0);
 
   const matches = useMemo(() => {
     const query = input.trim().toLowerCase();
@@ -36,13 +47,27 @@ export const NoteTags = ({
       .slice(0, MAX_SUGGESTIONS);
   }, [suggestions, tags, input]);
 
+  const {
+    isOpen,
+    highlightedIndex,
+    getInputProps,
+    getItemProps,
+    getMenuProps,
+    openMenu,
+    closeMenu,
+  } = useCombobox({
+    items: matches,
+    inputValue: input,
+    defaultHighlightedIndex: 0,
+    onInputValueChange: ({ inputValue }) => setInput(inputValue ?? ""),
+  });
+
   const commit = (raw: string) => {
     if (!raw.trim()) return;
     onCreateTag(raw);
     onChange(addTag(tags, raw));
     setInput("");
-    setShowSuggestions(false);
-    setHighlightedIndex(0);
+    closeMenu();
   };
 
   const handleDeleteTag = (tag: string) => {
@@ -53,54 +78,43 @@ export const NoteTags = ({
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
       event.preventDefault();
+      preventDownshiftDefault(event);
       const suggestion =
-        showSuggestions && matches[highlightedIndex]
-          ? matches[highlightedIndex]
-          : input;
+        isOpen && highlightedIndex >= 0 ? matches[highlightedIndex] : input;
       commit(suggestion);
       return;
     }
 
     if (event.key === ",") {
       event.preventDefault();
+      preventDownshiftDefault(event);
       if (input.trim()) commit(input);
       return;
     }
 
     if (event.key === "Backspace" && input === "" && tags.length > 0) {
       event.preventDefault();
+      preventDownshiftDefault(event);
       onChange(tags.slice(0, -1));
       return;
     }
 
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setShowSuggestions(true);
-      setHighlightedIndex((index) => Math.min(index + 1, matches.length - 1));
-      return;
-    }
-
-    if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setHighlightedIndex((index) => Math.max(index - 1, 0));
-      return;
-    }
-
-    if (event.key === "Escape" && showSuggestions) {
+    if (event.key === "Escape" && isOpen) {
       event.stopPropagation();
-      setShowSuggestions(false);
+      preventDownshiftDefault(event);
+      closeMenu();
     }
   };
+
+  const showSuggestions = isOpen && matches.length > 0;
+  // Downshift expects the menu getter to be applied on every render, even when
+  // the list is hidden, so keep the element mounted and hide it instead.
+  const menuProps = getMenuProps({ "aria-label": t("tags.suggestions") });
 
   return (
     <div className="tag-editor">
       <div className="tag-input-row">
-        <span
-          className="material-symbols-rounded tag-input-icon"
-          aria-hidden="true"
-        >
-          label
-        </span>
+        <Icon name="label" className="tag-input-icon" />
         {tags.map((tag) => (
           <span key={tag} className="tag-chip">
             <span className="text-label-large">#{tag}</span>
@@ -110,9 +124,7 @@ export const NoteTags = ({
               aria-label={t("tags.removeTag", { tag })}
               onClick={() => onChange(removeTag(tags, tag))}
             >
-              <span className="material-symbols-rounded" aria-hidden="true">
-                close
-              </span>
+              <Icon name="close" />
             </button>
           </span>
         ))}
@@ -120,60 +132,47 @@ export const NoteTags = ({
           type="text"
           className="tag-input"
           placeholder={tags.length === 0 ? t("tags.addPlaceholder") : undefined}
-          aria-label={t("tags.addLabel")}
-          value={input}
-          role="combobox"
-          aria-expanded={showSuggestions && matches.length > 0}
-          aria-controls="tag-suggestions"
-          aria-autocomplete="list"
-          onChange={(event) => {
-            setInput(event.target.value);
-            setHighlightedIndex(0);
-            setShowSuggestions(true);
-          }}
-          onFocus={() => {
-            setHighlightedIndex(0);
-            setShowSuggestions(true);
-          }}
-          onBlur={() => setShowSuggestions(false)}
-          onKeyDown={handleKeyDown}
+          {...getInputProps({
+            "aria-label": t("tags.addLabel"),
+            "aria-expanded": showSuggestions,
+            onFocus: () => openMenu(),
+            onClick: (event) => {
+              preventDownshiftDefault(event);
+              openMenu();
+            },
+            onKeyDown: handleKeyDown,
+          })}
         />
       </div>
 
-      {showSuggestions && matches.length > 0 && (
-        <ul
-          id="tag-suggestions"
-          className="tag-suggestions custom-scrollbar"
-          role="listbox"
-          aria-label={t("tags.suggestions")}
-        >
-          {matches.map((tag, index) => {
+      <ul
+        {...menuProps}
+        hidden={!showSuggestions}
+        className="tag-suggestions custom-scrollbar"
+      >
+        {showSuggestions &&
+          matches.map((tag, index) => {
             const usage = tagUsage[tag.toLowerCase()] ?? 0;
 
             return (
               <li
                 key={tag}
-                role="option"
-                aria-selected={index === highlightedIndex}
+                {...getItemProps({
+                  item: tag,
+                  index,
+                  onClick: (event) => {
+                    preventDownshiftDefault(event);
+                    commit(tag);
+                  },
+                })}
               >
                 <div
                   className={`tag-suggestion-row${
                     index === highlightedIndex ? " active" : ""
                   }`}
-                  onMouseEnter={() => setHighlightedIndex(index)}
                 >
-                  <button
-                    type="button"
-                    className="tag-suggestion"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => commit(tag)}
-                  >
-                    <span
-                      className="material-symbols-rounded"
-                      aria-hidden="true"
-                    >
-                      label
-                    </span>
+                  <button type="button" className="tag-suggestion">
+                    <Icon name="label" />
                     <span className="text-label-large">{tag}</span>
                     <span className="tag-suggestion-count text-label-small">
                       {t("tags.noteCount", { count: usage })}
@@ -184,26 +183,19 @@ export const NoteTags = ({
                     className="tag-suggestion-delete"
                     aria-label={t("tags.deleteTag", { tag })}
                     title={t("tags.deleteTag", { tag })}
-                    onMouseDown={(event) => event.preventDefault()}
                     onClick={(event) => {
                       event.stopPropagation();
                       handleDeleteTag(tag);
                     }}
                   >
-                    <span
-                      className="material-symbols-rounded"
-                      aria-hidden="true"
-                    >
-                      delete
-                    </span>
+                    <Icon name="delete" />
                     <div className="state-layer" />
                   </button>
                 </div>
               </li>
             );
           })}
-        </ul>
-      )}
+      </ul>
     </div>
   );
 };

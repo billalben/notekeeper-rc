@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Icon, type IconName } from "@/shared/ui/Icon";
 
 interface SidebarRowProps {
-  icon: string;
+  icon: IconName;
   label: string;
   count?: number;
   selected?: boolean;
@@ -37,12 +38,7 @@ export const SidebarRow = ({
       onClick={onClick}
       data-sidebar-nav-item
     >
-      <span
-        className="material-symbols-rounded sidebar-row-icon"
-        aria-hidden="true"
-      >
-        {icon}
-      </span>
+      <Icon name={icon} className="sidebar-row-icon" />
       <span className="text text-label-large sidebar-row-label">{label}</span>
       {trailing}
       {count !== undefined && (

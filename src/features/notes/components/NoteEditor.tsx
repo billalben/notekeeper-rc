@@ -17,7 +17,7 @@ import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { useUIStore } from "@/shared/stores/useUIStore";
 import type { Note, NoteRevision, Notebook } from "@/shared/types";
 import { ConfirmModal } from "@/shared/ui/ConfirmModal";
-import { MaterialIcon } from "@/shared/ui/MaterialIcon";
+import { Icon } from "@/shared/ui/Icon";
 import { useAutoSave } from "../hooks/useAutoSave";
 import { useMarkdownEditing } from "../hooks/useMarkdownEditing";
 import { useNoteDraft } from "../hooks/useNoteDraft";
@@ -378,7 +378,7 @@ export const NoteEditor = ({
 
       {hasExternalConflict && (
         <div className="note-conflict" role="alert">
-          <MaterialIcon name="sync_problem" />
+          <Icon name="sync_problem" />
           <div className="note-conflict-text">
             <span className="text-label-large">
               {t("editor.conflictTitle")}

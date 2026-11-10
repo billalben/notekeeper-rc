@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Note } from "@/shared/types";
+import type { IconName } from "@/shared/ui/Icon";
 import { IconButton } from "@/shared/ui/IconButton";
 import { useNoteSelection } from "../hooks/useNoteSelection";
 import type { NoteListHandlers, NoteWithMoveFlags } from "../types";
@@ -15,7 +16,7 @@ interface NotesPanelProps extends NoteListHandlers {
   canMoveToNotebook: boolean;
   notebookNames?: Record<string, string>;
   emptyMessage?: string;
-  emptyIcon?: string;
+  emptyIcon?: IconName;
   selectedNoteId?: string | null;
   children?: ReactNode;
 }

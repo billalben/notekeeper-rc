@@ -1,3 +1,5 @@
+import { Icon } from "./Icon";
+
 interface FabProps {
   text?: string;
   label?: string;
@@ -15,9 +17,7 @@ export const Fab = ({ text, label, disabled, dataTour, onClick }: FabProps) => {
       aria-label={label ?? text}
       data-tour={dataTour}
     >
-      <span className="material-symbols-rounded" aria-hidden="true">
-        add
-      </span>
+      <Icon name="add" />
       {text && <span className="text text-label-large">{text}</span>}
       <div className="state-layer" />
     </button>

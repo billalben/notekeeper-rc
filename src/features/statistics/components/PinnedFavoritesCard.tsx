@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Icon } from "@/shared/ui/Icon";
 import { useUIStore } from "@/shared/stores/useUIStore";
 import { formatNumber } from "../lib/format";
 import { StatCard } from "./StatCard";
@@ -20,45 +21,25 @@ export const PinnedFavoritesCard = ({
   return (
     <StatCard span={5} title={t("stats.pinnedAndFavorites")}>
       <button type="button" className="stats-link-row" onClick={openPinned}>
-        <span
-          className="material-symbols-rounded stats-link-icon"
-          aria-hidden="true"
-        >
-          push_pin
-        </span>
+        <Icon name="push_pin" className="stats-link-icon" />
         <span className="stats-link-count text-title-medium">
           {formatNumber(pinnedCount, locale)}
         </span>
         <span className="stats-link-label text-body-medium">
           {t("stats.pinnedNotes")}
         </span>
-        <span
-          className="material-symbols-rounded stats-link-arrow"
-          aria-hidden="true"
-        >
-          arrow_forward
-        </span>
+        <Icon name="arrow_forward" className="stats-link-arrow" />
       </button>
 
       <button type="button" className="stats-link-row" onClick={openFavorites}>
-        <span
-          className="material-symbols-rounded stats-link-icon"
-          aria-hidden="true"
-        >
-          star
-        </span>
+        <Icon name="star" className="stats-link-icon" />
         <span className="stats-link-count text-title-medium">
           {formatNumber(favoriteCount, locale)}
         </span>
         <span className="stats-link-label text-body-medium">
           {t("stats.favorites")}
         </span>
-        <span
-          className="material-symbols-rounded stats-link-arrow"
-          aria-hidden="true"
-        >
-          arrow_forward
-        </span>
+        <Icon name="arrow_forward" className="stats-link-arrow" />
       </button>
     </StatCard>
   );

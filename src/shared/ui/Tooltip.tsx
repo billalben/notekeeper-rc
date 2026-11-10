@@ -1,26 +1,34 @@
-import { createPortal } from "react-dom";
-import type { TooltipPosition } from "./useTooltip";
+import { FloatingPortal } from "@floating-ui/react";
+import type { CSSProperties, HTMLProps } from "react";
 
 interface TooltipProps {
   label: string;
-  position: TooltipPosition | null;
+  open: boolean;
+  floatingStyles: CSSProperties;
+  floatingRef: (node: HTMLElement | null) => void;
+  floatingProps: HTMLProps<HTMLElement>;
 }
 
 /** Floating label rendered through a portal so overflow containers never clip it. */
-export const Tooltip = ({ label, position }: TooltipProps) => {
-  if (!position) return null;
+export const Tooltip = ({
+  label,
+  open,
+  floatingStyles,
+  floatingRef,
+  floatingProps,
+}: TooltipProps) => {
+  if (!open) return null;
 
-  return createPortal(
-    <span
-      className="tooltip text-body-small"
-      style={{
-        top: position.top,
-        left: position.left,
-        transform: "translate(-50%, 0)",
-      }}
-    >
-      {label}
-    </span>,
-    document.body,
+  return (
+    <FloatingPortal>
+      <span
+        {...floatingProps}
+        ref={floatingRef}
+        className="tooltip text-body-small"
+        style={floatingStyles}
+      >
+        {label}
+      </span>
+    </FloatingPortal>
   );
 };

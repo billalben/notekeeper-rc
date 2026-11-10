@@ -6,6 +6,7 @@ import { toast } from "@/shared/stores/useToastStore";
 import { useRelativeTime } from "@/shared/hooks/useRelativeTime";
 import { trashRetentionMs } from "@/shared/lib/constants";
 import { ConfirmModal } from "@/shared/ui/ConfirmModal";
+import { Icon } from "@/shared/ui/Icon";
 import { IconButton } from "@/shared/ui/IconButton";
 
 type TrashEntry =
@@ -133,9 +134,7 @@ export const TrashView = () => {
 
       {entries.length === 0 ? (
         <div className="empty-notes">
-          <span className="material-symbols-rounded" aria-hidden="true">
-            delete
-          </span>
+          <Icon name="delete" />
           <div className="text-headline-small">{t("trash.empty")}</div>
         </div>
       ) : (
@@ -157,12 +156,10 @@ export const TrashView = () => {
 
             return (
               <li key={`${entry.kind}-${entry.id}`} className="trash-item">
-                <span
-                  className="material-symbols-rounded trash-item-icon"
-                  aria-hidden="true"
-                >
-                  {isNotebook ? "folder" : "description"}
-                </span>
+                <Icon
+                  name={isNotebook ? "folder" : "description"}
+                  className="trash-item-icon"
+                />
 
                 <div className="trash-item-text">
                   <span className="text-body-medium">{title}</span>

@@ -102,7 +102,7 @@
   user-select: none;
 }
 
-.empty-notes .material-symbols-rounded {
+.empty-notes .icon {
   font-size: 6.8rem;
   opacity: 0.25;
   margin-block-end: var(--spacing-4);

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Icon } from "@/shared/ui/Icon";
 
 interface TagFilterBarProps {
   tags: string[];
@@ -21,12 +22,7 @@ export const TagFilterBar = ({
       role="group"
       aria-label={t("tags.filterByTag")}
     >
-      <span
-        className="material-symbols-rounded tag-filter-icon"
-        aria-hidden="true"
-      >
-        label
-      </span>
+      <Icon name="label" className="tag-filter-icon" />
       <ul className="tag-filter-list custom-scrollbar">
         {tags.map((tag) => {
           const isActive = activeTags.some(

@@ -14,6 +14,7 @@ import {
 } from "@/shared/stores/useSettingsStore";
 import type { Notebook } from "@/shared/types";
 import { useUIStore } from "@/shared/stores/useUIStore";
+import { Icon } from "@/shared/ui/Icon";
 import { IconButton } from "@/shared/ui/IconButton";
 import { NavItem } from "./NavItem";
 import { AddNotebookRow } from "./sidebar/AddNotebookRow";
@@ -144,9 +145,7 @@ export const Sidebar = ({
         disabled={visibleNotebooks.length === 0}
         onClick={onNewNote}
       >
-        <span className="material-symbols-rounded" aria-hidden="true">
-          add
-        </span>
+        <Icon name="add" />
         <span className="text text-label-large">{t("sidebar.newNote")}</span>
         {newNoteChord && (
           <kbd className="sidebar-new-note-kbd">
@@ -210,9 +209,7 @@ export const Sidebar = ({
 
           {visibleNotebooks.length === 0 && !isAdding && (
             <div className="sidebar-empty">
-              <span className="material-symbols-rounded" aria-hidden="true">
-                folder_off
-              </span>
+              <Icon name="folder_off" />
               <span className="text-body-small">{t("notes.noNotebooks")}</span>
             </div>
           )}

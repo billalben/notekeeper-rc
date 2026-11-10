@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next";
+import { Icon, type IconName } from "@/shared/ui/Icon";
 import { IconButton } from "@/shared/ui/IconButton";
 
 interface NoteSelectionBarProps {
   selectedCount: number;
   allSelected: boolean;
   actionLabel: string;
-  actionIcon: string;
+  actionIcon: IconName;
   onAction: () => void;
   onToggleAll: () => void;
   onClose: () => void;
@@ -49,9 +50,7 @@ export const NoteSelectionBar = ({
         disabled={selectedCount === 0}
         onClick={onAction}
       >
-        <span className="material-symbols-rounded" aria-hidden="true">
-          {actionIcon}
-        </span>
+        <Icon name={actionIcon} />
         <span className="text-label-large">{actionLabel}</span>
         <div className="state-layer" />
       </button>

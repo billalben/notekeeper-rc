@@ -41,7 +41,7 @@
   color: var(--on-surface);
 }
 
-.settings-sidebar-header .material-symbols-rounded {
+.settings-sidebar-header .icon {
   font-size: 2.4rem;
   color: var(--primary);
 }
@@ -71,7 +71,7 @@
   --state-layer-bg: var(--on-secondary-container);
 }
 
-.settings-nav-item .material-symbols-rounded {
+.settings-nav-item .icon {
   font-size: 2rem;
 }
 
@@ -272,7 +272,7 @@
   border-color: var(--on-surface);
 }
 
-.accent-swatch .material-symbols-rounded {
+.accent-swatch .icon {
   color: #ffffff;
   font-size: 1.6rem;
 }

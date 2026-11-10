@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Icon } from "@/shared/ui/Icon";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { useUIStore, type MainView } from "@/shared/stores/useUIStore";
 import { SidebarRow } from "./SidebarRow";
@@ -30,33 +31,27 @@ export const MoreSection = ({
 
   const indicators = (
     <>
-      <span
-        className={`material-symbols-rounded sidebar-indicator${
-          view === "stats" ? " is-selected" : ""
-        }`}
+      <Icon
+        name="insights"
+        className={`sidebar-indicator${view === "stats" ? " is-selected" : ""}`}
         title={t("sidebar.statistics")}
-        aria-hidden="true"
-      >
-        insights
-      </span>
-      <span
-        className={`material-symbols-rounded sidebar-indicator${
-          view === "archive" ? " is-selected" : ""
-        }`}
+        decorative
+        filled={view === "stats"}
+      />
+      <Icon
+        name="archive"
+        className={`sidebar-indicator${view === "archive" ? " is-selected" : ""}`}
         title={t("sidebar.archive")}
-        aria-hidden="true"
-      >
-        archive
-      </span>
-      <span
-        className={`material-symbols-rounded sidebar-indicator${
-          view === "trash" ? " is-selected" : ""
-        }`}
+        decorative
+        filled={view === "archive"}
+      />
+      <Icon
+        name="delete"
+        className={`sidebar-indicator${view === "trash" ? " is-selected" : ""}`}
         title={t("sidebar.trash")}
-        aria-hidden="true"
-      >
-        delete
-      </span>
+        decorative
+        filled={view === "trash"}
+      />
     </>
   );
 

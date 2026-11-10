@@ -8,6 +8,7 @@ import {
 } from "@/features/notes/lib/virtualGrid";
 import type { NoteWithMoveFlags } from "@/features/notes/types";
 import { NoteCard } from "@/features/notes/components/NoteCard";
+import { Icon, type IconName } from "@/shared/ui/Icon";
 
 /** Matches the `.note-list.is-selecting` bottom padding in archive.css. */
 const NOTE_SELECTION_BAR_SPACE = 88;
@@ -17,7 +18,7 @@ interface NoteListProps {
   canMoveToNotebook: boolean;
   notebookNames?: Record<string, string>;
   emptyMessage?: string;
-  emptyIcon?: string;
+  emptyIcon?: IconName;
   selectedNoteId?: string | null;
   isSelecting?: boolean;
   selectedIds?: ReadonlySet<string>;
@@ -134,9 +135,7 @@ export const NoteList = (props: NoteListProps) => {
         data-note-panel
       >
         <div className="empty-notes">
-          <span className="material-symbols-rounded" aria-hidden="true">
-            {emptyIcon}
-          </span>
+          <Icon name={emptyIcon} />
           <div className="text-headline-small">
             {emptyMessage ?? t("notes.noNotes")}
           </div>

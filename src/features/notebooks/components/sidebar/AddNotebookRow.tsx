@@ -4,6 +4,7 @@ import { MAX_NOTEBOOK_NAME_LENGTH } from "@/shared/lib/constants";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import { toast } from "@/shared/stores/useToastStore";
 import { useUIStore } from "@/shared/stores/useUIStore";
+import { Icon } from "@/shared/ui/Icon";
 
 /** Inline "new notebook" row shown while a notebook is being added. */
 export const AddNotebookRow = () => {
@@ -54,12 +55,7 @@ export const AddNotebookRow = () => {
   return (
     <div className="nav-item is-selected">
       <div className="nav-item-main">
-        <span
-          className="material-symbols-rounded nav-item-icon"
-          aria-hidden="true"
-        >
-          folder
-        </span>
+        <Icon name="folder" className="nav-item-icon" />
         <span className="nav-item-label">
           <input
             ref={inputRef}

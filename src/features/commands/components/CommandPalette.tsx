@@ -1,5 +1,4 @@
 import {
-  Fragment,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -9,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { Command } from "cmdk";
 import type { RangeTuple } from "fuse.js";
 import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
 import { useNoteSearch } from "@/features/search/hooks/useNoteSearch";
@@ -29,8 +29,8 @@ import {
   parsePaletteQuery,
   type PaletteCommand,
 } from "@/features/commands/lib/commands";
-import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock";
-import { useRestoreFocus } from "@/shared/hooks/useRestoreFocus";
+import { Dialog, DialogTitle } from "@/shared/ui/Dialog";
+import { Icon } from "@/shared/ui/Icon";
 import { downloadBackupFile } from "@/shared/lib/export";
 import { formatChord } from "@/shared/lib/shortcuts";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
@@ -76,8 +76,6 @@ const highlight = (
   return nodes;
 };
 
-const itemId = (index: number) => `command-palette-item-${index}`;
-
 export const CommandPalette = ({
   onOpenNote,
   onClose,
@@ -92,12 +90,10 @@ export const CommandPalette = ({
   const shortcuts = useSettingsStore((state) => state.shortcuts);
 
   const [query, setQuery] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
   const [recentSearches, setRecentSearches] = useState(readSearchHistory);
   const deferredQuery = useDeferredValue(query);
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const optionRefs = useRef<(HTMLLIElement | null)[]>([]);
 
   const parsedQuery = parsePaletteQuery(query);
   const deferredParsed = parsePaletteQuery(deferredQuery);
@@ -234,8 +230,20 @@ export const CommandPalette = ({
     ],
     [visibleCommands, results],
   );
-  const activeItemIndex =
-    items.length === 0 ? 0 : Math.min(activeIndex, items.length - 1);
+
+  const commandGroups = useMemo(() => {
+    const groups = new Map<PaletteCommand["group"], PaletteCommand[]>();
+
+    visibleCommands.forEach((command) => {
+      const existing = groups.get(command.group);
+      if (existing) existing.push(command);
+      else groups.set(command.group, [command]);
+    });
+
+    return [...groups.entries()];
+  }, [visibleCommands]);
+
+  const showEmpty = items.length === 0 && !isAwaitingResults;
 
   const updateHistory = useCallback((next: string[]) => {
     setRecentSearches(next);
@@ -256,7 +264,6 @@ export const CommandPalette = ({
 
   const applyRecentSearch = (value: string) => {
     setQuery(value);
-    setActiveIndex(0);
     inputRef.current?.focus();
   };
 
@@ -277,331 +284,216 @@ export const CommandPalette = ({
     [onOpenNote, query, rememberSearch],
   );
 
-  useBodyScrollLock();
-  useRestoreFocus();
-
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
-  useEffect(() => {
-    optionRefs.current[activeItemIndex]?.scrollIntoView({ block: "nearest" });
-  }, [activeItemIndex, items]);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "ArrowDown") {
-        event.preventDefault();
-        setActiveIndex((index) =>
-          items.length === 0
-            ? 0
-            : (Math.min(index, items.length - 1) + 1) % items.length,
-        );
-        return;
-      }
-      if (event.key === "ArrowUp") {
-        event.preventDefault();
-        setActiveIndex((index) =>
-          items.length === 0
-            ? 0
-            : (Math.min(index, items.length - 1) - 1 + items.length) %
-              items.length,
-        );
-        return;
-      }
-      if (event.key === "Enter") {
-        const item = items[activeItemIndex];
-        if (!item) return;
-        event.preventDefault();
-        if (item.kind === "command") runCommand(item.command);
-        else openResult(item.result);
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [items, activeItemIndex, runCommand, openResult]);
-
   useActionHotkey("closeModal", onClose, { enableOnFormTags: true });
   useActionHotkey("openSearch", onClose, { enableOnFormTags: true });
 
-  const renderCommand = (command: PaletteCommand, index: number) => {
-    const isActive = index === activeItemIndex;
-    const isDisabled = command.disabled === true;
-
-    return (
-      <li
-        key={command.id}
-        id={itemId(index)}
-        ref={(element) => {
-          optionRefs.current[index] = element;
-        }}
-        role="option"
-        aria-selected={isActive}
-        aria-disabled={isDisabled || undefined}
-        className={`search-result command-result${
-          isActive ? " active" : ""
-        }${isDisabled ? " is-disabled" : ""}`}
-        onMouseMove={() => setActiveIndex(index)}
-        onClick={() => runCommand(command)}
-      >
-        <span
-          className="material-symbols-rounded command-icon"
-          aria-hidden="true"
-        >
-          {command.icon}
-        </span>
-        <span className="command-text">
-          <span className="command-label text-body-large">{command.label}</span>
-          {command.description && (
-            <span className="command-description text-body-small">
-              {command.description}
-            </span>
-          )}
-        </span>
-        {command.shortcut && (
-          <kbd className="search-kbd command-kbd text-label-large">
-            {formatChord(shortcuts[command.shortcut])}
-          </kbd>
-        )}
-      </li>
-    );
-  };
-
-  const renderNote = (result: SearchResult, index: number) => (
-    <li
-      key={result.note.id}
-      id={itemId(index)}
-      ref={(element) => {
-        optionRefs.current[index] = element;
-      }}
-      role="option"
-      aria-selected={index === activeItemIndex}
-      className={`search-result${index === activeItemIndex ? " active" : ""}`}
-      onMouseMove={() => setActiveIndex(index)}
-      onClick={() => openResult(result)}
-    >
-      <div className="search-result-title text-body-large">
-        {highlight(
-          result.note.title || t("common.untitled"),
-          result.titleRanges,
-        )}
-      </div>
-      <div className="search-result-meta text-label-large">
-        <span className="material-symbols-rounded" aria-hidden="true">
-          folder
-        </span>
-        {result.notebookName}
-        {result.note.pinned && (
-          <span
-            className="material-symbols-rounded"
-            aria-label={t("card.pinned")}
-            title={t("card.pinned")}
-          >
-            push_pin
-          </span>
-        )}
-        {result.note.favorite && (
-          <span
-            className="material-symbols-rounded"
-            aria-label={t("card.favorite")}
-            title={t("card.favorite")}
-          >
-            star
-          </span>
-        )}
-      </div>
-      {result.note.tags.length > 0 && (
-        <div className="search-result-tags">
-          {result.note.tags.map((tag) => {
-            const match = result.tagMatches.find(
-              (item) => item.tag.toLowerCase() === tag.toLowerCase(),
-            );
-            return (
-              <span
-                key={tag}
-                className={`tag-chip search-tag-chip${match ? " active" : ""}`}
-              >
-                <span className="text-label-large">
-                  #{match ? highlight(tag, match.ranges) : tag}
-                </span>
-              </span>
-            );
-          })}
-        </div>
-      )}
-      {result.snippet && (
-        <div className="search-result-snippet text-body-small">
-          {result.snippet}
-        </div>
-      )}
-    </li>
-  );
-
   return (
-    <>
-      <div
-        className="search-overlay"
-        onMouseDown={(event) => {
+    <Dialog
+      contentClassName="search-overlay"
+      contentProps={{
+        onMouseDown: (event) => {
           if (event.target === event.currentTarget) onClose();
-        }}
+        },
+      }}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogTitle className="visually-hidden">
+        {t("commands.title")}
+      </DialogTitle>
+      <Command
+        className="search-palette command-palette"
+        label={t("commands.title")}
+        shouldFilter={false}
+        loop
       >
-        <div
-          className="search-palette command-palette"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("commands.title")}
-        >
-          <div className="search-input-row">
-            <span className="material-symbols-rounded" aria-hidden="true">
-              {parsedQuery.commandOnly ? "keyboard_command_key" : "search"}
-            </span>
-            <input
-              ref={inputRef}
-              type="text"
-              className="search-input text-body-large"
-              placeholder={t("commands.placeholder")}
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setActiveIndex(0);
-              }}
-              role="combobox"
-              aria-expanded={items.length > 0}
-              aria-controls="command-palette-list"
-              aria-activedescendant={
-                items[activeItemIndex] ? itemId(activeItemIndex) : undefined
-              }
-              aria-autocomplete="list"
-            />
-            <kbd className="search-kbd text-label-large">Esc</kbd>
-          </div>
+        <div className="search-input-row">
+          <Icon
+            name={parsedQuery.commandOnly ? "keyboard_command_key" : "search"}
+          />
+          <Command.Input
+            ref={inputRef}
+            className="search-input text-body-large"
+            placeholder={t("commands.placeholder")}
+            value={query}
+            onValueChange={setQuery}
+          />
+          <kbd className="search-kbd text-label-large">Esc</kbd>
+        </div>
 
-          <div className="command-body custom-scrollbar">
-            {items.length > 0 && (
-              <ul
-                id="command-palette-list"
-                className="command-list"
-                role="listbox"
-                aria-label={t("commands.title")}
-              >
-                {items.map((item, index) => {
-                  const previous = items[index - 1];
-                  if (item.kind === "command") {
-                    const showGroup =
-                      !previous ||
-                      previous.kind !== "command" ||
-                      previous.command.group !== item.command.group;
+        <Command.List className="command-body custom-scrollbar">
+          {commandGroups.map(([group, groupCommands]) => (
+            <Command.Group key={group} heading={t(COMMAND_GROUP_LABELS[group])}>
+              {groupCommands.map((command) => {
+                const isDisabled = command.disabled === true;
 
-                    return (
-                      <Fragment key={`command-${item.command.id}`}>
-                        {showGroup && (
-                          <li
-                            className="command-group-label text-label-large"
-                            role="presentation"
-                          >
-                            {t(COMMAND_GROUP_LABELS[item.command.group])}
-                          </li>
-                        )}
-                        {renderCommand(item.command, index)}
-                      </Fragment>
-                    );
-                  }
-
-                  const showNotes = !previous || previous.kind !== "note";
-
-                  return (
-                    <Fragment key={`note-${item.result.note.id}`}>
-                      {showNotes && (
-                        <li
-                          className="command-group-label text-label-large"
-                          role="presentation"
-                        >
-                          {t("commands.notes")}
-                        </li>
-                      )}
-                      {renderNote(item.result, index)}
-                    </Fragment>
-                  );
-                })}
-              </ul>
-            )}
-
-            {isIdle && recentSearches.length > 0 && (
-              <div className="search-recent command-recent">
-                <div className="search-recent-header text-label-large">
-                  <span>{t("search.recent")}</span>
-                  <button
-                    type="button"
-                    className="search-recent-clear"
-                    onClick={() => updateHistory([])}
+                return (
+                  <Command.Item
+                    key={command.id}
+                    value={`command:${command.id}`}
+                    disabled={isDisabled}
+                    className={`search-result command-result${
+                      isDisabled ? " is-disabled" : ""
+                    }`}
+                    onSelect={() => runCommand(command)}
                   >
-                    {t("search.clearRecent")}
-                  </button>
-                </div>
-                <ul className="search-recent-list">
-                  {recentSearches.map((recent) => (
-                    <li key={recent} className="search-recent-item">
-                      <button
-                        type="button"
-                        className="search-recent-query"
-                        onClick={() => applyRecentSearch(recent)}
-                      >
-                        <span
-                          className="material-symbols-rounded"
-                          aria-hidden="true"
-                        >
-                          history
+                    <Icon name={command.icon} className="command-icon" />
+                    <span className="command-text">
+                      <span className="command-label text-body-large">
+                        {command.label}
+                      </span>
+                      {command.description && (
+                        <span className="command-description text-body-small">
+                          {command.description}
                         </span>
-                        <span>{recent}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="search-recent-remove"
-                        aria-label={t("search.removeRecent", {
-                          query: recent,
-                        })}
-                        title={t("search.removeRecent", { query: recent })}
-                        onClick={() => removeRecent(recent)}
-                      >
-                        <span
-                          className="material-symbols-rounded"
-                          aria-hidden="true"
-                        >
-                          close
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
+                      )}
+                    </span>
+                    {command.shortcut && (
+                      <kbd className="search-kbd command-kbd text-label-large">
+                        {formatChord(shortcuts[command.shortcut])}
+                      </kbd>
+                    )}
+                  </Command.Item>
+                );
+              })}
+            </Command.Group>
+          ))}
 
-          {items.length === 0 && !isAwaitingResults ? (
-            <div className="search-empty">
-              <span className="material-symbols-rounded" aria-hidden="true">
-                search_off
-              </span>
+          {results.length > 0 && (
+            <Command.Group heading={t("commands.notes")}>
+              {results.map((result) => (
+                <Command.Item
+                  key={result.note.id}
+                  value={`note:${result.note.id}`}
+                  className="search-result"
+                  onSelect={() => openResult(result)}
+                >
+                  <div className="search-result-title text-body-large">
+                    {highlight(
+                      result.note.title || t("common.untitled"),
+                      result.titleRanges,
+                    )}
+                  </div>
+                  <div className="search-result-meta text-label-large">
+                    <Icon name="folder" />
+                    {result.notebookName}
+                    {result.note.pinned && (
+                      <Icon
+                        name="push_pin"
+                        label={t("card.pinned")}
+                        title={t("card.pinned")}
+                      />
+                    )}
+                    {result.note.favorite && (
+                      <Icon
+                        name="star"
+                        label={t("card.favorite")}
+                        title={t("card.favorite")}
+                        filled
+                      />
+                    )}
+                  </div>
+                  {result.note.tags.length > 0 && (
+                    <div className="search-result-tags">
+                      {result.note.tags.map((tag) => {
+                        const match = result.tagMatches.find(
+                          (item) =>
+                            item.tag.toLowerCase() === tag.toLowerCase(),
+                        );
+                        return (
+                          <span
+                            key={tag}
+                            className={`tag-chip search-tag-chip${
+                              match ? " active" : ""
+                            }`}
+                          >
+                            <span className="text-label-large">
+                              #{match ? highlight(tag, match.ranges) : tag}
+                            </span>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {result.snippet && (
+                    <div className="search-result-snippet text-body-small">
+                      {result.snippet}
+                    </div>
+                  )}
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
+
+          {showEmpty && (
+            <Command.Empty className="search-empty">
+              <Icon name="search_off" />
               <div className="text-body-large">
                 {t("commands.empty", {
                   query: parsedQuery.query || query.trim(),
                 })}
               </div>
-            </div>
-          ) : (
-            <div className="search-footer text-label-large">
-              {isIdle
-                ? t("commands.hint")
-                : isAwaitingResults
-                  ? isIndexing
-                    ? t("search.indexing")
-                    : t("search.searching")
-                  : t("search.resultCount", { count: items.length })}
+            </Command.Empty>
+          )}
+
+          {isIdle && recentSearches.length > 0 && (
+            <div className="search-recent command-recent">
+              <div className="search-recent-header text-label-large">
+                <span>{t("search.recent")}</span>
+                <button
+                  type="button"
+                  className="search-recent-clear"
+                  onClick={() => updateHistory([])}
+                >
+                  {t("search.clearRecent")}
+                </button>
+              </div>
+              <ul className="search-recent-list">
+                {recentSearches.map((recent) => (
+                  <li key={recent} className="search-recent-item">
+                    <button
+                      type="button"
+                      className="search-recent-query"
+                      onClick={() => applyRecentSearch(recent)}
+                    >
+                      <Icon name="history" />
+                      <span>{recent}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="search-recent-remove"
+                      aria-label={t("search.removeRecent", {
+                        query: recent,
+                      })}
+                      title={t("search.removeRecent", { query: recent })}
+                      onClick={() => removeRecent(recent)}
+                    >
+                      <Icon name="close" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
-        </div>
-      </div>
-    </>
+        </Command.List>
+
+        {!showEmpty && (
+          <div className="search-footer text-label-large">
+            {isIdle
+              ? t("commands.hint")
+              : isAwaitingResults
+                ? isIndexing
+                  ? t("search.indexing")
+                  : t("search.searching")
+                : t("search.resultCount", { count: items.length })}
+          </div>
+        )}
+      </Command>
+    </Dialog>
   );
 };

@@ -4,6 +4,7 @@ import { useRecordHotkeys } from "react-hotkeys-hook";
 import { useUIStore } from "@/shared/stores/useUIStore";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { toast } from "@/shared/stores/useToastStore";
+import { Icon } from "@/shared/ui/Icon";
 import {
   DEFAULT_SHORTCUTS,
   SHORTCUT_ACTIONS,
@@ -173,12 +174,7 @@ export const SettingsShortcuts = () => {
                           resetShortcut(action.id);
                         }}
                       >
-                        <span
-                          className="material-symbols-rounded"
-                          aria-hidden="true"
-                        >
-                          restart_alt
-                        </span>
+                        <Icon name="restart_alt" />
                       </button>
                     )}
                   </div>

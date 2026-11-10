@@ -195,7 +195,7 @@
   padding-inline: var(--spacing-4);
 }
 
-.note-selection-bar .btn .material-symbols-rounded {
+.note-selection-bar .btn .icon {
   font-size: 2rem;
 }
 
@@ -205,7 +205,7 @@
   height: 32px;
 }
 
-.note-selection-bar .icon-btn .material-symbols-rounded {
+.note-selection-bar .icon-btn .icon {
   font-size: 2rem;
 }
 
@@ -256,7 +256,7 @@ body:has(.note-selection-bar)
   color: var(--on-surface-variant);
 }
 
-.card-checkbox .material-symbols-rounded {
+.card-checkbox .icon {
   font-size: 2rem;
 }
 
