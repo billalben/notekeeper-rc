@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import i18n from "@/app/i18n";
 import { NoteEditor } from "@/features/notes/components/NoteEditor";
-import type { NoteSaveInput } from "@/features/notes/types";
+import type { NoteDraft } from "@/features/notes/types";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { makeNote, makeNotebook } from "@tests/factories";
 import { renderWithRouter } from "@tests/test-utils";
@@ -16,7 +16,7 @@ const renderEditor = (
 ) => {
   useSettingsStore.getState().setEditorSettings({ autosave });
 
-  const onSave = vi.fn((data: NoteSaveInput) => makeNote(data));
+  const onSave = vi.fn((data: NoteDraft) => makeNote(data));
   const props: Parameters<typeof NoteEditor>[0] = {
     noteId: "note-1",
     title: "Original title",

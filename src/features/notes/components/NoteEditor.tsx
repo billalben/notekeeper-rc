@@ -15,7 +15,7 @@ import { useAutoSave } from "../hooks/useAutoSave";
 import { useMarkdownEditing } from "../hooks/useMarkdownEditing";
 import { useNoteEditorActions } from "../hooks/useNoteEditorActions";
 import { useNoteDraft } from "../hooks/useNoteDraft";
-import type { NoteSaveInput } from "../types";
+import type { NoteDraft } from "../types";
 import { NoteConflictBanner } from "./note-editor/NoteConflictBanner";
 import { NoteEditorBody } from "./note-editor/NoteEditorBody";
 import { NoteEditorFooter } from "./note-editor/NoteEditorFooter";
@@ -42,7 +42,7 @@ export interface NoteEditorProps {
   isNew: boolean;
   postedOn?: number;
   updatedOn?: number;
-  onSave: (data: NoteSaveInput) => Note | undefined;
+  onSave: (data: NoteDraft) => Note | undefined;
   onCreateTag: (tag: string) => void;
   onDeleteTag: (tag: string) => void;
   onDelete?: (noteId: string) => void;

@@ -15,7 +15,7 @@ import { useWorkspaceRoute } from "@/app/router/useWorkspaceRoute";
 import { SplitEditorPane } from "@/app/SplitEditorPane";
 import { WorkspaceModals } from "@/app/WorkspaceModals";
 import type { WorkspaceEditorCallbacks } from "@/app/WorkspaceNoteEditor";
-import type { NoteListHandlers, NoteSaveInput } from "@/features/notes/types";
+import type { NoteListHandlers, NoteDraft } from "@/features/notes/types";
 import { useSplitResize } from "@/features/notes/hooks/useSplitResize";
 import { Sidebar } from "@/features/notebooks/components/Sidebar";
 import { Tour } from "@/features/tour/components/Tour";
@@ -157,7 +157,7 @@ const App = () => {
   );
 
   const handleNoteSave = useCallback(
-    (noteData: NoteSaveInput): Note | undefined => {
+    (noteData: NoteDraft): Note | undefined => {
       const targetId = route.isNewNote ? null : route.noteId;
       const result = persistNote(targetId, noteData);
       if (route.isNewNote && result) {

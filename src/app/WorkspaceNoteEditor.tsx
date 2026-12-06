@@ -1,6 +1,6 @@
 import { useActiveNotebook } from "@/app/hooks/useActiveNotebook";
 import { NoteEditor } from "@/features/notes/components/NoteEditor";
-import type { NoteSaveInput } from "@/features/notes/types";
+import type { NoteDraft } from "@/features/notes/types";
 import {
   useTagUsage,
   useVisibleNotebooks,
@@ -11,7 +11,7 @@ import type { Note } from "@/shared/types";
 
 /** Callbacks the app shell provides to whichever editor is showing. */
 export interface WorkspaceEditorCallbacks {
-  onSave: (data: NoteSaveInput) => Note | undefined;
+  onSave: (data: NoteDraft) => Note | undefined;
   onDeleteTag: (tag: string) => void;
   onDelete: (noteId: string) => void;
   onDirtyChange: (dirty: boolean) => void;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { countWords } from "@/shared/lib/text";
 import type { Note, Notebook } from "@/shared/types";
-import type { NoteDraft, NoteSaveInput } from "../types";
+import type { NoteDraft } from "../types";
 
 const isSameDraft = (a: NoteDraft, b: NoteDraft): boolean =>
   a.title === b.title &&
@@ -21,7 +21,7 @@ interface UseNoteDraftInput {
   notebooks: Notebook[];
   postedOn?: number;
   updatedOn?: number;
-  onSave: (data: NoteSaveInput) => Note | undefined;
+  onSave: (data: NoteDraft) => Note | undefined;
   onDirtyChange?: (dirty: boolean) => void;
 }
 
