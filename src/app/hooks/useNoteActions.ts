@@ -309,3 +309,5 @@ export const useNoteActions = ({
     closeMoveNote: () => setMoveNoteTarget(null),
   };
 };
+
+export type NoteActions = ReturnType<typeof useNoteActions>;

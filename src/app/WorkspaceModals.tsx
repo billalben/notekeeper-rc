@@ -1,10 +1,15 @@
 import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
-import { NoteModal } from "@/features/notes/components/NoteModal";
+import type { NoteActions } from "@/app/hooks/useNoteActions";
+import { useWorkspaceRoute } from "@/app/router/useWorkspaceRoute";
+import {
+  WorkspaceNoteEditor,
+  type WorkspaceEditorCallbacks,
+} from "@/app/WorkspaceNoteEditor";
 import { MoveNoteModal } from "@/features/notes/components/MoveNoteModal";
-import type { NoteSaveInput } from "@/features/notes/types";
-import type { SettingsSection } from "@/shared/types";
-import type { Note, Notebook } from "@/shared/types";
+import { useWorkspaceNavigation } from "@/shared/hooks/useWorkspaceNavigation";
+import { useVisibleNotebooks } from "@/shared/stores/noteSelectors";
+import type { Note } from "@/shared/types";
 import { ConfirmModal } from "@/shared/ui/ConfirmModal";
 
 // Mounted on demand (settings, search, shortcuts), so keep them out of the
@@ -28,107 +33,63 @@ const ShortcutHelpOverlay = lazy(() =>
 );
 
 interface WorkspaceModalsProps {
-  isSettingsOpen: boolean;
-  settingsSection: SettingsSection;
-  onSelectSettingsSection: (section: SettingsSection) => void;
-  onCloseSettings: () => void;
-  isSearchOpen: boolean;
-  activeTags: string[];
-  onOpenSearchNote: (note: Note) => void;
-  onCloseSearch: () => void;
-  onCreateNotebook: () => void;
-  isShortcutHelpOpen: boolean;
-  onCloseShortcutHelp: () => void;
   showNoteModal: boolean;
   editorNote: Note | null;
-  activeNotebookId: string | null;
-  visibleNotebooks: Notebook[];
-  allTags: string[];
-  tagUsage: Record<string, number>;
   isCreatingNote: boolean;
-  newNoteTitle?: string;
-  newNoteText?: string;
-  onNoteSave: (data: NoteSaveInput) => Note | undefined;
-  onCreateTag: (tag: string) => void;
-  onDeleteTag: (tag: string) => void;
-  onDeleteNoteById: (noteId: string) => void;
-  onCloseNoteModal: () => void;
-  confirm: { title: string } | null;
-  onConfirmDeleteNotebook: (isConfirm: boolean) => void;
+  editorCallbacks: WorkspaceEditorCallbacks;
+  actions: Pick<
+    NoteActions,
+    | "confirm"
+    | "confirmDeleteNotebook"
+    | "moveNoteTarget"
+    | "moveNoteToNotebook"
+    | "closeMoveNote"
+  >;
+  onOpenSearchNote: (note: Note) => void;
+  onCreateNotebook: () => void;
   isNavigationBlocked: boolean;
   onConfirmNavigationBlock: () => void;
   onCancelNavigationBlock: () => void;
-  moveNoteTarget: Note | null;
-  onMoveNoteToNotebook: (targetNotebookId: string) => void;
-  onCloseMoveNote: () => void;
 }
 
-/** All workspace dialogs and overlays, rendered at the App root. */
+/**
+ * All workspace dialogs and overlays, rendered at the App root. Route overlays
+ * (settings, search, shortcuts) open and close from the URL directly.
+ */
 export const WorkspaceModals = ({
-  isSettingsOpen,
-  settingsSection,
-  onSelectSettingsSection,
-  onCloseSettings,
-  isSearchOpen,
-  activeTags,
-  onOpenSearchNote,
-  onCloseSearch,
-  onCreateNotebook,
-  isShortcutHelpOpen,
-  onCloseShortcutHelp,
   showNoteModal,
   editorNote,
-  activeNotebookId,
-  visibleNotebooks,
-  allTags,
-  tagUsage,
   isCreatingNote,
-  newNoteTitle,
-  newNoteText,
-  onNoteSave,
-  onCreateTag,
-  onDeleteTag,
-  onDeleteNoteById,
-  onCloseNoteModal,
-  confirm,
-  onConfirmDeleteNotebook,
+  editorCallbacks,
+  actions,
+  onOpenSearchNote,
+  onCreateNotebook,
   isNavigationBlocked,
   onConfirmNavigationBlock,
   onCancelNavigationBlock,
-  moveNoteTarget,
-  onMoveNoteToNotebook,
-  onCloseMoveNote,
 }: WorkspaceModalsProps) => {
   const { t } = useTranslation();
+  const { overlay, tags: activeTags } = useWorkspaceRoute();
+  const { openSettings, closeOverlay } = useWorkspaceNavigation();
+  const visibleNotebooks = useVisibleNotebooks();
+
+  const isShortcutHelpOpen = overlay?.kind === "shortcuts";
 
   return (
     <>
       {showNoteModal && (
-        <NoteModal
-          noteId={editorNote?.id}
-          title={isCreatingNote ? newNoteTitle : editorNote?.title}
-          text={isCreatingNote ? newNoteText : editorNote?.text}
-          tags={editorNote?.tags}
-          favorite={editorNote?.favorite}
-          notebookId={editorNote?.notebookId ?? activeNotebookId ?? ""}
-          notebooks={visibleNotebooks}
-          tagSuggestions={allTags}
-          tagUsage={tagUsage}
-          isNew={isCreatingNote}
-          postedOn={editorNote?.postedOn}
-          updatedOn={editorNote?.updatedOn}
-          onSave={onNoteSave}
-          onCreateTag={onCreateTag}
-          onDeleteTag={onDeleteTag}
-          onDelete={onDeleteNoteById}
-          onClose={onCloseNoteModal}
+        <WorkspaceNoteEditor
+          variant="modal"
+          note={editorNote}
+          isCreatingNote={isCreatingNote}
+          callbacks={editorCallbacks}
         />
       )}
 
-      {confirm && (
+      {actions.confirm && (
         <ConfirmModal
-          title={confirm.title}
-          onConfirm={onConfirmDeleteNotebook}
+          title={actions.confirm.title}
+          onConfirm={actions.confirmDeleteNotebook}
         />
       )}
 
@@ -145,32 +106,32 @@ export const WorkspaceModals = ({
         />
       )}
 
-      {moveNoteTarget && (
+      {actions.moveNoteTarget && (
         <MoveNoteModal
-          note={moveNoteTarget}
+          note={actions.moveNoteTarget}
           notebooks={visibleNotebooks}
-          onMove={onMoveNoteToNotebook}
-          onClose={onCloseMoveNote}
+          onMove={actions.moveNoteToNotebook}
+          onClose={actions.closeMoveNote}
         />
       )}
 
-      {isSettingsOpen && (
+      {overlay?.kind === "settings" && (
         <Suspense fallback={null}>
           <SettingsModal
-            section={settingsSection}
+            section={overlay.section}
             isShortcutHelpOpen={isShortcutHelpOpen}
-            onSelectSection={onSelectSettingsSection}
-            onClose={onCloseSettings}
+            onSelectSection={openSettings}
+            onClose={closeOverlay}
           />
         </Suspense>
       )}
 
-      {isSearchOpen && (
+      {overlay?.kind === "search" && (
         <Suspense fallback={null}>
           <CommandPalette
             activeTags={activeTags}
             onOpenNote={onOpenSearchNote}
-            onClose={onCloseSearch}
+            onClose={closeOverlay}
             onCreateNotebook={onCreateNotebook}
           />
         </Suspense>
@@ -178,7 +139,7 @@ export const WorkspaceModals = ({
 
       {isShortcutHelpOpen && (
         <Suspense fallback={null}>
-          <ShortcutHelpOverlay onClose={onCloseShortcutHelp} />
+          <ShortcutHelpOverlay onClose={closeOverlay} />
         </Suspense>
       )}
     </>
