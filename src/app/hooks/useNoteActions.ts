@@ -26,13 +26,10 @@ export const useNoteActions = ({
   const notebooks = useNoteStore((state) => state.notebooks);
   const addNote = useNoteStore((state) => state.addNote);
   const updateNote = useNoteStore((state) => state.updateNote);
-  const archiveNoteAction = useNoteStore((state) => state.archiveNote);
-  const unarchiveNoteAction = useNoteStore((state) => state.unarchiveNote);
   const archiveNotesAction = useNoteStore((state) => state.archiveNotes);
   const unarchiveNotesAction = useNoteStore((state) => state.unarchiveNotes);
   const setNoteFavorite = useNoteStore((state) => state.setNoteFavorite);
   const toggleNotePin = useNoteStore((state) => state.toggleNotePin);
-  const toggleNoteFavorite = useNoteStore((state) => state.toggleNoteFavorite);
   const moveNote = useNoteStore((state) => state.moveNote);
   const moveNoteToNotebookAction = useNoteStore(
     (state) => state.moveNoteToNotebook,
@@ -97,8 +94,8 @@ export const useNoteActions = ({
   );
 
   const handleToggleNoteFavorite = useCallback(
-    (note: Note) => toggleNoteFavorite(note.notebookId, note.id),
-    [toggleNoteFavorite],
+    (note: Note) => setNoteFavorite(note.id, !note.favorite),
+    [setNoteFavorite],
   );
 
   const handleArchiveNotes = useCallback(
@@ -140,23 +137,23 @@ export const useNoteActions = ({
   const handleToggleNoteArchive = useCallback(
     (note: Note) => {
       if (note.archivedAt !== null) {
-        unarchiveNoteAction(note.id);
+        unarchiveNotesAction([note.id]);
         toast.success(t("toasts.noteUnarchived"));
         return;
       }
 
-      archiveNoteAction(note.id);
+      archiveNotesAction([note.id]);
       toast.success(t("toasts.noteArchived"), {
         action: {
           label: t("common.undo"),
           onClick: () => {
-            unarchiveNoteAction(note.id);
+            unarchiveNotesAction([note.id]);
             toast.success(t("toasts.noteUnarchived"));
           },
         },
       });
     },
-    [archiveNoteAction, t, unarchiveNoteAction],
+    [archiveNotesAction, t, unarchiveNotesAction],
   );
 
   const handleMoveNote = useCallback(

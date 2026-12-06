@@ -124,7 +124,7 @@ describe("note lifecycle", () => {
     const note = addNote(notebook.id, { title: "T", text: "x" });
 
     get().toggleNotePin(notebook.id, note.id);
-    get().toggleNoteFavorite(notebook.id, note.id);
+    get().setNoteFavorite(note.id, true);
     expect(get().notebooks[0].notes[0].pinned).toBe(true);
     expect(get().notebooks[0].notes[0].favorite).toBe(true);
 
@@ -164,12 +164,12 @@ describe("archive", () => {
     const first = addNote(notebook.id, { title: "A", text: "x" });
     const second = addNote(notebook.id, { title: "B", text: "y" });
 
-    get().archiveNote(first.id);
+    get().archiveNotes([first.id]);
     expect(
       get().notebooks[0].notes.find((n) => n.id === first.id)?.archivedAt,
     ).toBe(1000);
 
-    get().unarchiveNote(first.id);
+    get().unarchiveNotes([first.id]);
     expect(
       get().notebooks[0].notes.find((n) => n.id === first.id)?.archivedAt,
     ).toBeNull();
@@ -213,6 +213,25 @@ describe("archive", () => {
     expect(notes.find((n) => n.id === "hidden")?.archivedAt).toBe(5);
   });
 
+  it("keeps the notebooks reference when an action changes nothing", () => {
+    useNoteStore.setState({
+      notebooks: [
+        makeNotebook({
+          id: "nb",
+          notes: [makeNote({ id: "a", archivedAt: 1, favorite: false })],
+        }),
+      ],
+    });
+    const before = get().notebooks;
+
+    get().toggleNotePin("nb", "a");
+    get().setNoteFavorite("a", true);
+    get().archiveNotes(["a"]);
+    get().restoreNote("missing");
+
+    expect(get().notebooks).toBe(before);
+  });
+
   it("blocks edits and metadata changes on archived notes", () => {
     useNoteStore.setState({
       notebooks: [
@@ -235,7 +254,6 @@ describe("archive", () => {
 
     get().updateNote("a", { title: "Changed", text: "changed", tags: ["x"] });
     get().toggleNotePin("nb", "a");
-    get().toggleNoteFavorite("nb", "a");
     get().setNoteFavorite("a", true);
     get().moveNote("nb", "a", "down");
     get().moveNoteToNotebook("nb", "a", "dst");
