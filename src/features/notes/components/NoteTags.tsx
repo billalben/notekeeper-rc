@@ -79,8 +79,11 @@ export const NoteTags = ({
     if (event.key === "Enter") {
       event.preventDefault();
       preventDownshiftDefault(event);
+      // The menu can be open with a highlighted index while `matches` is empty
+      // (for example a brand-new tag), so fall back to the typed input.
       const suggestion =
-        isOpen && highlightedIndex >= 0 ? matches[highlightedIndex] : input;
+        (isOpen && highlightedIndex >= 0 ? matches[highlightedIndex] : null) ??
+        input;
       commit(suggestion);
       return;
     }
