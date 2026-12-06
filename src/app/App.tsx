@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Outlet } from "react-router";
 import { Header } from "@/app/Header";
 import { useDocumentAppearance } from "@/app/hooks/useDocumentAppearance";
 import { useEditorSession } from "@/app/hooks/useEditorSession";
@@ -238,6 +239,10 @@ const App = () => {
 
   return (
     <>
+      {/* The child routes render no UI: they mount the guards and canonical
+          redirects (unknown notebooks or notes, `/` to `/all`, and so on). */}
+      <Outlet />
+
       <Sidebar
         open={sidebarOpen}
         base={route.base}
