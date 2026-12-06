@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import {
   useCallback,
   useEffect,
@@ -61,9 +62,11 @@ export const SidebarSection = ({
 
   return (
     <section
-      className={`sidebar-section${collapsed ? " is-collapsed" : ""}${
-        className ? ` ${className}` : ""
-      }`}
+      className={clsx(
+        "sidebar-section",
+        collapsed && "is-collapsed",
+        className,
+      )}
     >
       <div className="sidebar-section-header">
         <button
@@ -95,7 +98,7 @@ export const SidebarSection = ({
 
       <div
         id={bodyId}
-        className={`sidebar-section-body${hasMore ? " has-more" : ""}`}
+        className={clsx("sidebar-section-body", hasMore && "has-more")}
         inert={collapsed || undefined}
       >
         <div className="sidebar-section-inner">

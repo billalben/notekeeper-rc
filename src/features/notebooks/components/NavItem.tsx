@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
@@ -71,9 +72,11 @@ export const NavItem = ({
 
   return (
     <div
-      className={`nav-item${isActive ? " is-selected" : ""}${
-        isEmpty ? " is-empty" : ""
-      }`}
+      className={clsx(
+        "nav-item",
+        isActive && "is-selected",
+        isEmpty && "is-empty",
+      )}
       data-pinned={notebook.pinned ? "true" : undefined}
     >
       {isEditing ? (

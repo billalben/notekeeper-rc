@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import {
   useCallback,
   useDeferredValue,
@@ -290,9 +291,10 @@ export const CommandPalette = ({
                     key={command.id}
                     value={`command:${command.id}`}
                     disabled={isDisabled}
-                    className={`search-result command-result${
-                      isDisabled ? " is-disabled" : ""
-                    }`}
+                    className={clsx(
+                      "search-result command-result",
+                      isDisabled && "is-disabled",
+                    )}
                     onSelect={() => runCommand(command)}
                   >
                     <Icon name={command.icon} className="command-icon" />

@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 type ButtonVariant = "fill" | "text";
@@ -19,9 +20,7 @@ export const Button = ({
 }: ButtonProps) => (
   <button
     type="button"
-    className={`btn ${variant}${danger ? " danger" : ""}${
-      className ? ` ${className}` : ""
-    }`}
+    className={clsx("btn", variant, danger && "danger", className)}
     {...rest}
   >
     <span className="text-label-large">{children}</span>

@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useCombobox } from "downshift";
 import {
   useMemo,
@@ -170,9 +171,10 @@ export const NoteTags = ({
                 })}
               >
                 <div
-                  className={`tag-suggestion-row${
-                    index === highlightedIndex ? " active" : ""
-                  }`}
+                  className={clsx(
+                    "tag-suggestion-row",
+                    index === highlightedIndex && "active",
+                  )}
                 >
                   <button type="button" className="tag-suggestion">
                     <Icon name="label" />

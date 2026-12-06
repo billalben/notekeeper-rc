@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
 import type { DayActivity } from "../lib/stats";
 import { StatCard } from "./StatCard";
@@ -20,7 +21,7 @@ const WeekBar = ({ value, max, variant }: WeekBarProps) => {
         <span className="week-bar-count text-label-small">{value}</span>
       )}
       <div
-        className={`week-bar ${variant}${value === 0 ? " empty" : ""}`}
+        className={clsx("week-bar", variant, value === 0 && "empty")}
         style={value > 0 ? { height: `${height}px` } : undefined}
       />
     </div>
@@ -59,7 +60,7 @@ export const WeekChart = ({ activity, created, edited }: WeekChartProps) => {
           {activity.map((day) => (
             <div
               key={day.date}
-              className={`week-day${day.isToday ? " today" : ""}`}
+              className={clsx("week-day", day.isToday && "today")}
             >
               <div className="week-day-bars">
                 <WeekBar value={day.created} max={maxWeek} variant="created" />

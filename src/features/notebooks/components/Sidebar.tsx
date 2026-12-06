@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useMemo, useRef, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -125,7 +126,7 @@ export const Sidebar = ({
   };
 
   return (
-    <header className={`sidebar${open ? " active" : ""}`} data-sidebar>
+    <header className={clsx("sidebar", open && "active")} data-sidebar>
       <div className="wrapper wrapper-1">
         <div>
           <img src={logoLight} alt="NoteKeeper" className="logo-light" />
@@ -225,7 +226,7 @@ export const Sidebar = ({
       </nav>
 
       <div
-        className={`sidebar-resizer${isResizing ? " resizing" : ""}`}
+        className={clsx("sidebar-resizer", isResizing && "resizing")}
         role="separator"
         aria-orientation="vertical"
         aria-label={t("sidebar.resize")}

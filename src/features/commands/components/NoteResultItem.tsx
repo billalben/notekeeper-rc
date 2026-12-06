@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Command } from "cmdk";
@@ -78,7 +79,7 @@ export const NoteResultItem = ({ result, onSelect }: NoteResultItemProps) => {
             return (
               <span
                 key={tag}
-                className={`tag-chip search-tag-chip${match ? " active" : ""}`}
+                className={clsx("tag-chip search-tag-chip", match && "active")}
               >
                 <span className="text-label-large">
                   #{match ? highlight(tag, match.ranges) : tag}

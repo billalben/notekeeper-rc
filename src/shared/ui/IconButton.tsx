@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 import { Tooltip } from "./Tooltip";
@@ -33,7 +34,7 @@ export const IconButton = ({
     <>
       <button
         ref={setReference}
-        className={`icon-btn ${size}${className ? ` ${className}` : ""}`}
+        className={clsx("icon-btn", size, className)}
         aria-label={label ?? tooltip}
         {...getReferenceProps(rest)}
       >

@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
 import type { KeyboardEvent, PointerEvent } from "react";
 import {
@@ -29,7 +30,7 @@ export const SplitEditorPane = ({
   return (
     <aside className="split-editor" data-split-editor>
       <div
-        className={`split-resizer${isResizing ? " resizing" : ""}`}
+        className={clsx("split-resizer", isResizing && "resizing")}
         role="separator"
         aria-orientation="vertical"
         aria-label={t("editor.resizePane")}

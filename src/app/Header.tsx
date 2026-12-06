@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useWorkspaceNavigation } from "@/shared/hooks/useWorkspaceNavigation";
@@ -97,7 +98,7 @@ export const Header = ({ isSettingsOpen, onOpenSidebar }: HeaderProps) => {
           icon={isDark ? "light_mode" : "dark_mode"}
           tooltip={themeLabel}
           label={themeLabel}
-          className={`theme-btn${isDark ? " is-rotated" : ""}`}
+          className={clsx("theme-btn", isDark && "is-rotated")}
           data-tour="theme"
           onClick={toggleTheme}
         />
@@ -107,7 +108,7 @@ export const Header = ({ isSettingsOpen, onOpenSidebar }: HeaderProps) => {
         icon="settings"
         tooltip={t("header.openSettings")}
         label={t("header.openSettings")}
-        className={`settings-btn${isSettingsOpen ? " is-rotated" : ""}`}
+        className={clsx("settings-btn", isSettingsOpen && "is-rotated")}
         data-tour="settings"
         onClick={() => openSettings()}
       />

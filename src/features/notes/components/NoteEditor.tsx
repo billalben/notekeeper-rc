@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
@@ -270,13 +271,11 @@ export const NoteEditor = ({
 
   const dialog = (
     <div
-      className={`note-dialog${
-        isFullscreen
-          ? " is-fullscreen"
-          : isModal && isExpanded
-            ? " is-expanded"
-            : ""
-      }${isModal ? "" : " is-inline"}`}
+      className={clsx("note-dialog", {
+        "is-fullscreen": isFullscreen,
+        "is-expanded": !isFullscreen && isModal && isExpanded,
+        "is-inline": !isModal,
+      })}
       aria-labelledby={isModal ? undefined : titleId}
     >
       <NoteEditorHeader
@@ -369,7 +368,10 @@ export const NoteEditor = ({
         <Dialog
           showOverlay={false}
           modal={!isTourOpen}
-          contentClassName={`note-overlay${isFullscreen ? " is-fullscreen" : ""}`}
+          contentClassName={clsx(
+            "note-overlay",
+            isFullscreen && "is-fullscreen",
+          )}
           contentProps={{
             "aria-describedby": undefined,
             onMouseDown: (event) => {

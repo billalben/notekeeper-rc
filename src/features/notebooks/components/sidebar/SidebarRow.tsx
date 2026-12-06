@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "@/shared/ui/Icon";
@@ -30,9 +31,11 @@ export const SidebarRow = ({
   return (
     <button
       type="button"
-      className={`sidebar-row${selected ? " is-selected" : ""}${
-        dimmed ? " is-dimmed" : ""
-      }`}
+      className={clsx(
+        "sidebar-row",
+        selected && "is-selected",
+        dimmed && "is-dimmed",
+      )}
       aria-current={selected ? "page" : undefined}
       title={label}
       onClick={onClick}

@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet } from "react-router";
 import { Header } from "@/app/Header";
@@ -254,7 +255,7 @@ const App = () => {
       />
 
       <div
-        className={`overlay${sidebarOpen ? " active" : ""}`}
+        className={clsx("overlay", sidebarOpen && "active")}
         onClick={closeSidebar}
       />
 

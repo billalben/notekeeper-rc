@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
@@ -29,8 +30,11 @@ export const ConfirmModal = ({
 
   return (
     <Dialog
-      contentClassName={`modal${stacked ? " modal-stacked" : ""}`}
-      overlayClassName={`overlay modal-overlay${stacked ? " modal-stacked" : ""}`}
+      contentClassName={clsx("modal", stacked && "modal-stacked")}
+      overlayClassName={clsx(
+        "overlay modal-overlay",
+        stacked && "modal-stacked",
+      )}
       onOpenChange={(open) => {
         if (!open) onConfirm(false);
       }}

@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { NoteRevision } from "@/shared/types";
@@ -74,9 +75,10 @@ export const NoteHistoryPanel = ({
                 <li key={revision.id}>
                   <button
                     type="button"
-                    className={`note-history-item${
-                      isSelected ? " is-selected" : ""
-                    }`}
+                    className={clsx(
+                      "note-history-item",
+                      isSelected && "is-selected",
+                    )}
                     aria-pressed={isSelected}
                     onClick={() => setSelectedId(revision.id)}
                   >

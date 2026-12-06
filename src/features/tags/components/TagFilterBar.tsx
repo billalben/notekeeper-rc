@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@/shared/ui/Icon";
 
@@ -33,7 +34,10 @@ export const TagFilterBar = ({
             <li key={tag}>
               <button
                 type="button"
-                className={`tag-chip tag-filter-chip${isActive ? " active" : ""}`}
+                className={clsx(
+                  "tag-chip tag-filter-chip",
+                  isActive && "active",
+                )}
                 aria-pressed={isActive}
                 onClick={() => onToggle(tag)}
               >

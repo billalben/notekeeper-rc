@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
@@ -12,7 +13,7 @@ export const ToastRegion = () => {
 
   return createPortal(
     <div
-      className={`toast-region ${position}`}
+      className={clsx("toast-region", position)}
       aria-label={t("common.notifications")}
     >
       {toasts.map((toast) => (
