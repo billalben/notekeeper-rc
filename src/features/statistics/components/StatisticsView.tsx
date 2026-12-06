@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useRememberedNotebook } from "@/shared/stores/noteSelectors";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import type { Note } from "@/shared/types";
 import { Icon } from "@/shared/ui/Icon";
@@ -23,7 +24,7 @@ export const StatisticsView = ({
 }: StatisticsViewProps) => {
   const { t, i18n } = useTranslation();
   const notebooks = useNoteStore((state) => state.notebooks);
-  const activeNotebookId = useNoteStore((state) => state.activeNotebookId);
+  const activeNotebookId = useRememberedNotebook()?.id ?? null;
 
   const locale = i18n.language;
 

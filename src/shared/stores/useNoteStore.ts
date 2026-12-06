@@ -184,29 +184,18 @@ export const useNoteStore = create<NoteStore>()(
         }));
       },
 
+      // `activeNotebookId` only remembers the last-used notebook; readers
+      // resolve a trashed or missing id to the first visible notebook
+      // (see `resolveActiveNotebook`), so deletion leaves it untouched.
       deleteNotebook: (notebookId) => {
-        const now = new Date().getTime();
-        set((state) => {
-          const visible = state.notebooks.filter(
-            (notebook) => notebook.deletedAt === null,
-          );
-          const notebooks = state.notebooks.map((notebook) =>
+        const now = Date.now();
+        set((state) => ({
+          notebooks: state.notebooks.map((notebook) =>
             notebook.id === notebookId
               ? { ...notebook, deletedAt: now }
               : notebook,
-          );
-
-          let nextActiveId = state.activeNotebookId;
-          if (state.activeNotebookId === notebookId) {
-            const index = visible.findIndex(
-              (notebook) => notebook.id === notebookId,
-            );
-            const neighbour = visible[index + 1] ?? visible[index - 1] ?? null;
-            nextActiveId = neighbour?.id ?? null;
-          }
-
-          return { notebooks, activeNotebookId: nextActiveId };
-        });
+          ),
+        }));
       },
 
       restoreNotebook: (notebookId) => {
@@ -224,13 +213,8 @@ export const useNoteStore = create<NoteStore>()(
           const notebooks = state.notebooks.filter(
             (notebook) => notebook.id !== notebookId,
           );
-          const activeNotebookId =
-            state.activeNotebookId === notebookId
-              ? (notebooks[0]?.id ?? null)
-              : state.activeNotebookId;
           return {
             notebooks,
-            activeNotebookId,
             revisions: pruneRevisions(state.revisions, notebooks),
           };
         });

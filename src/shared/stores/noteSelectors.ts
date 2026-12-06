@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { countTagUsageMap } from "@/shared/lib/notes";
+import { countTagUsageMap, resolveActiveNotebook } from "@/shared/lib/notes";
 import type { Notebook } from "@/shared/types";
 import { useNoteStore } from "./useNoteStore";
 
@@ -33,5 +33,18 @@ export const useNotebookNames = (): Record<string, string> => {
         visibleNotebooks.map((notebook) => [notebook.id, notebook.name]),
       ),
     [visibleNotebooks],
+  );
+};
+
+/**
+ * The last-used notebook, falling back to the first visible one. This is the
+ * default target for drafts opened outside a notebook route.
+ */
+export const useRememberedNotebook = (): Notebook | null => {
+  const notebooks = useNoteStore((state) => state.notebooks);
+  const rememberedId = useNoteStore((state) => state.activeNotebookId);
+  return useMemo(
+    () => resolveActiveNotebook(notebooks, rememberedId),
+    [notebooks, rememberedId],
   );
 };

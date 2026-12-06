@@ -1,26 +1,24 @@
-import { useMemo } from "react";
 import { useWorkspaceRoute } from "@/app/router/useWorkspaceRoute";
-import { useVisibleNotebooks } from "@/shared/stores/noteSelectors";
-import { useNoteStore } from "@/shared/stores/useNoteStore";
+import {
+  useRememberedNotebook,
+  useVisibleNotebooks,
+} from "@/shared/stores/noteSelectors";
 
 /**
  * The notebook the workspace is focused on: the one in the URL on a notebook
- * route, otherwise the last notebook remembered in the store (the default
- * target for drafts opened from other views).
+ * route, otherwise the remembered notebook (or the first visible one).
  */
 export const useActiveNotebook = () => {
   const route = useWorkspaceRoute();
-  const storeActiveNotebookId = useNoteStore((state) => state.activeNotebookId);
   const visibleNotebooks = useVisibleNotebooks();
+  const rememberedNotebook = useRememberedNotebook();
 
-  const activeNotebookId =
-    route.base === "notebook" ? route.notebookId : storeActiveNotebookId;
-  const activeNotebook = useMemo(
-    () =>
-      visibleNotebooks.find((notebook) => notebook.id === activeNotebookId) ??
-      null,
-    [visibleNotebooks, activeNotebookId],
-  );
+  const activeNotebook =
+    route.base === "notebook"
+      ? (visibleNotebooks.find(
+          (notebook) => notebook.id === route.notebookId,
+        ) ?? null)
+      : rememberedNotebook;
 
-  return { activeNotebookId, activeNotebook };
+  return { activeNotebookId: activeNotebook?.id ?? null, activeNotebook };
 };

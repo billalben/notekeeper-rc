@@ -16,6 +16,25 @@ const isArchivedNote = (note: Note): boolean =>
  * Usage count per tag, keyed by lowercased tag name, across all notes
  * (including trashed ones).
  */
+/**
+ * The notebook to treat as "current" outside a notebook route: the remembered
+ * one while it is still visible, otherwise the first visible notebook. Stored
+ * ids may point at trashed or deleted notebooks; resolving at read time keeps
+ * that fallback in one place.
+ */
+export const resolveActiveNotebook = (
+  notebooks: Notebook[],
+  rememberedId: string | null,
+): Notebook | null => {
+  let firstVisible: Notebook | null = null;
+  for (const notebook of notebooks) {
+    if (notebook.deletedAt !== null) continue;
+    if (notebook.id === rememberedId) return notebook;
+    firstVisible ??= notebook;
+  }
+  return firstVisible;
+};
+
 export const countTagUsageMap = (
   notebooks: Notebook[],
 ): Record<string, number> => {

@@ -35,8 +35,6 @@ const App = () => {
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
 
   const notebooks = useNoteStore((state) => state.notebooks);
-  const storeActiveNotebookId = useNoteStore((state) => state.activeNotebookId);
-  const setActiveNotebook = useNoteStore((state) => state.setActiveNotebook);
 
   const retentionDays = useSettingsStore((state) => state.trash.retentionDays);
 
@@ -64,33 +62,6 @@ const App = () => {
   useEffect(() => subscribeToNoteStoreSync(), []);
 
   const visibleNotebooks = useVisibleNotebooks();
-
-  useEffect(() => {
-    if (visibleNotebooks.length === 0) {
-      if (storeActiveNotebookId !== null) setActiveNotebook(null);
-      return;
-    }
-    if (
-      !storeActiveNotebookId ||
-      !visibleNotebooks.some(
-        (notebook) => notebook.id === storeActiveNotebookId,
-      )
-    ) {
-      setActiveNotebook(visibleNotebooks[0].id);
-    }
-  }, [visibleNotebooks, storeActiveNotebookId, setActiveNotebook]);
-
-  // The notebook in the URL is the source of truth; remember it as the default
-  // for drafts opened from other views.
-  useEffect(() => {
-    if (
-      route.base === "notebook" &&
-      route.notebookId &&
-      visibleNotebooks.some((notebook) => notebook.id === route.notebookId)
-    ) {
-      setActiveNotebook(route.notebookId);
-    }
-  }, [route.base, route.notebookId, visibleNotebooks, setActiveNotebook]);
 
   const wasDraftRef = useRef(false);
   useEffect(() => {

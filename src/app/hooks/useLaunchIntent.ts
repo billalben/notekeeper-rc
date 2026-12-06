@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useWorkspaceNavigation } from "@/shared/hooks/useWorkspaceNavigation";
 import { takeLaunchIntent } from "@/shared/lib/launchIntent";
+import { resolveActiveNotebook } from "@/shared/lib/notes";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import { useUIStore } from "@/shared/stores/useUIStore";
 
@@ -11,18 +12,11 @@ import { useUIStore } from "@/shared/stores/useUIStore";
  */
 const ensureNotebook = (inboxName: string): string => {
   const state = useNoteStore.getState();
-  const visible = state.notebooks.filter(
-    (notebook) => notebook.deletedAt === null,
-  );
-  const active =
-    visible.find((notebook) => notebook.id === state.activeNotebookId) ??
-    visible[0];
+  const active = resolveActiveNotebook(state.notebooks, state.activeNotebookId);
 
   if (active) return active.id;
 
-  const created = state.addNotebook(inboxName);
-  state.setActiveNotebook(created.id);
-  return created.id;
+  return state.addNotebook(inboxName).id;
 };
 
 /**

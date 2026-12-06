@@ -77,34 +77,17 @@ describe("notebook lifecycle", () => {
     expect(get().notebooks[0].deletedAt).toBeNull();
   });
 
-  it("activates a neighbour when the active notebook is deleted", () => {
+  it("keeps the remembered notebook id when that notebook is deleted", () => {
     const a = get().addNotebook("A");
     const b = get().addNotebook("B");
-    const c = get().addNotebook("C");
 
     get().setActiveNotebook(b.id);
     get().deleteNotebook(b.id);
-    expect(get().activeNotebookId).toBe(c.id);
+    expect(get().activeNotebookId).toBe(b.id);
 
-    get().deleteNotebook(c.id);
-    expect(get().activeNotebookId).toBe(a.id);
-  });
-
-  it("falls back to the first notebook when permanently deleting the active one", () => {
-    const a = get().addNotebook("A");
-    const b = get().addNotebook("B");
-
-    get().setActiveNotebook(b.id);
     get().permanentlyDeleteNotebook(b.id);
-
     expect(get().notebooks.map((notebook) => notebook.id)).toEqual([a.id]);
-    expect(get().activeNotebookId).toBe(a.id);
-  });
-
-  it("clears the active notebook when the last one is permanently deleted", () => {
-    const only = get().addNotebook("Only");
-    get().permanentlyDeleteNotebook(only.id);
-    expect(get().activeNotebookId).toBeNull();
+    expect(get().activeNotebookId).toBe(b.id);
   });
 });
 
