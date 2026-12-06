@@ -10,6 +10,7 @@ import {
   countTagUsageMap,
   filterNotesByTags,
   moveWithinGroup,
+  resolveActiveNotebook,
   sortByPinned,
   withMoveFlags,
   withoutMoveFlags,
@@ -277,5 +278,26 @@ describe("collection helpers ignore trashed notebooks and notes", () => {
     expect(ids).not.toContain("hidden-fav");
     expect(ids).not.toContain("trashed");
     expect(ids).not.toContain("archived");
+  });
+});
+
+describe("resolveActiveNotebook", () => {
+  const work = makeNotebook({ id: "work" });
+  const home = makeNotebook({ id: "home" });
+  const trashed = makeNotebook({ id: "trashed", deletedAt: 1 });
+
+  it("returns the remembered notebook while it is visible", () => {
+    expect(resolveActiveNotebook([work, home], "home")).toBe(home);
+  });
+
+  it("falls back to the first visible notebook for a trashed or missing id", () => {
+    expect(resolveActiveNotebook([trashed, work, home], "trashed")).toBe(work);
+    expect(resolveActiveNotebook([work, home], "gone")).toBe(work);
+    expect(resolveActiveNotebook([work, home], null)).toBe(work);
+  });
+
+  it("returns null when no notebook is visible", () => {
+    expect(resolveActiveNotebook([trashed], "trashed")).toBeNull();
+    expect(resolveActiveNotebook([], null)).toBeNull();
   });
 });

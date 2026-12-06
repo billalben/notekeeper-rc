@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { Note, NoteRevision, Notebook } from "@/shared/types";
@@ -29,6 +30,7 @@ import {
   withDefaults,
 } from "./notes/persistence";
 import { reconcileNotebooks } from "./notes/reconcile";
+import { findNote, mapNotebook, mapNotes } from "./notes/updates";
 import { createLocalStorage, isQuotaExceededError } from "./persistStorage";
 import { toast } from "./useToastStore";
 
@@ -41,15 +43,14 @@ const handleStorageError = (error: unknown) => {
   lastStorageErrorAt = now;
 
   if (isQuotaExceededError(error)) {
-    toast.error("Browser storage is full", {
-      description:
-        "Free up space or export a backup. Recent changes may not be saved.",
+    toast.error(i18n.t("toasts.storageFull"), {
+      description: i18n.t("toasts.storageFullDesc"),
     });
     return;
   }
 
-  toast.error("Couldn't save your changes", {
-    description: "This browser blocked local storage. Check your settings.",
+  toast.error(i18n.t("toasts.saveFailed"), {
+    description: i18n.t("toasts.saveFailedDesc"),
   });
 };
 
@@ -75,12 +76,9 @@ interface NoteStore {
   setActiveNotebook: (notebookId: string | null) => void;
   addNote: (notebookId: string, data: NoteInput) => Note | undefined;
   updateNote: (noteId: string, data: NoteInput) => void;
-  archiveNote: (noteId: string) => void;
-  unarchiveNote: (noteId: string) => void;
   archiveNotes: (noteIds: string[]) => void;
   unarchiveNotes: (noteIds: string[]) => void;
   toggleNotePin: (notebookId: string, noteId: string) => void;
-  toggleNoteFavorite: (notebookId: string, noteId: string) => void;
   setNoteFavorite: (noteId: string, favorite: boolean) => void;
   moveNote: (
     notebookId: string,
@@ -103,6 +101,20 @@ interface NoteStore {
   deleteAllData: () => void;
   importData: (payload: ImportedBackup) => { notebooks: number; notes: number };
 }
+
+const isVisibleNotebook = (notebook: Notebook) => notebook.deletedAt === null;
+
+/** Drop trashed items older than `cutoff` (or all of them) and their history. */
+const purgeTrash = (
+  state: Pick<NoteStore, "notebooks" | "activeNotebookId" | "revisions">,
+  cutoff: number | null,
+) => {
+  const next = removeExpired(state, cutoff);
+  return {
+    ...next,
+    revisions: pruneRevisions(state.revisions, next.notebooks),
+  };
+};
 
 migrateLegacyStorage();
 
@@ -129,14 +141,11 @@ export const useNoteStore = create<NoteStore>()(
           tags: state.tags.filter(
             (item) => item.toLowerCase() !== tag.toLowerCase(),
           ),
-          notebooks: state.notebooks.map((notebook) => ({
-            ...notebook,
-            notes: notebook.notes.map((note) =>
-              hasTag(note.tags, tag)
-                ? { ...note, tags: removeTag(note.tags, tag) }
-                : note,
-            ),
-          })),
+          notebooks: mapNotes(state.notebooks, (note) =>
+            hasTag(note.tags, tag)
+              ? { ...note, tags: removeTag(note.tags, tag) }
+              : note,
+          ),
         }));
       },
 
@@ -160,21 +169,19 @@ export const useNoteStore = create<NoteStore>()(
       renameNotebook: (notebookId, name) => {
         const nextName = name.slice(0, MAX_NOTEBOOK_NAME_LENGTH);
         set((state) => ({
-          notebooks: state.notebooks.map((notebook) =>
-            notebook.id === notebookId
-              ? { ...notebook, name: nextName }
-              : notebook,
-          ),
+          notebooks: mapNotebook(state.notebooks, notebookId, (notebook) => ({
+            ...notebook,
+            name: nextName,
+          })),
         }));
       },
 
       toggleNotebookPin: (notebookId) => {
         set((state) => ({
-          notebooks: state.notebooks.map((notebook) =>
-            notebook.id === notebookId
-              ? { ...notebook, pinned: !notebook.pinned }
-              : notebook,
-          ),
+          notebooks: mapNotebook(state.notebooks, notebookId, (notebook) => ({
+            ...notebook,
+            pinned: !notebook.pinned,
+          })),
         }));
       },
 
@@ -184,38 +191,25 @@ export const useNoteStore = create<NoteStore>()(
         }));
       },
 
+      // `activeNotebookId` only remembers the last-used notebook; readers
+      // resolve a trashed or missing id to the first visible notebook
+      // (see `resolveActiveNotebook`), so deletion leaves it untouched.
       deleteNotebook: (notebookId) => {
-        const now = new Date().getTime();
-        set((state) => {
-          const visible = state.notebooks.filter(
-            (notebook) => notebook.deletedAt === null,
-          );
-          const notebooks = state.notebooks.map((notebook) =>
-            notebook.id === notebookId
-              ? { ...notebook, deletedAt: now }
-              : notebook,
-          );
-
-          let nextActiveId = state.activeNotebookId;
-          if (state.activeNotebookId === notebookId) {
-            const index = visible.findIndex(
-              (notebook) => notebook.id === notebookId,
-            );
-            const neighbour = visible[index + 1] ?? visible[index - 1] ?? null;
-            nextActiveId = neighbour?.id ?? null;
-          }
-
-          return { notebooks, activeNotebookId: nextActiveId };
-        });
+        const now = Date.now();
+        set((state) => ({
+          notebooks: mapNotebook(state.notebooks, notebookId, (notebook) => ({
+            ...notebook,
+            deletedAt: now,
+          })),
+        }));
       },
 
       restoreNotebook: (notebookId) => {
         set((state) => ({
-          notebooks: state.notebooks.map((notebook) =>
-            notebook.id === notebookId
-              ? { ...notebook, deletedAt: null }
-              : notebook,
-          ),
+          notebooks: mapNotebook(state.notebooks, notebookId, (notebook) => ({
+            ...notebook,
+            deletedAt: null,
+          })),
         }));
       },
 
@@ -224,13 +218,8 @@ export const useNoteStore = create<NoteStore>()(
           const notebooks = state.notebooks.filter(
             (notebook) => notebook.id !== notebookId,
           );
-          const activeNotebookId =
-            state.activeNotebookId === notebookId
-              ? (notebooks[0]?.id ?? null)
-              : state.activeNotebookId;
           return {
             notebooks,
-            activeNotebookId,
             revisions: pruneRevisions(state.revisions, notebooks),
           };
         });
@@ -239,7 +228,7 @@ export const useNoteStore = create<NoteStore>()(
       setActiveNotebook: (notebookId) => set({ activeNotebookId: notebookId }),
 
       addNote: (notebookId, data) => {
-        const now = new Date().getTime();
+        const now = Date.now();
         const note: Note = {
           id: generateID(),
           notebookId,
@@ -256,20 +245,17 @@ export const useNoteStore = create<NoteStore>()(
 
         set((state) => ({
           tags: sortTags(mergeTags(state.tags, note.tags)),
-          notebooks: state.notebooks.map((notebook) =>
-            notebook.id === notebookId
-              ? { ...notebook, notes: [note, ...notebook.notes] }
-              : notebook,
-          ),
+          notebooks: mapNotebook(state.notebooks, notebookId, (notebook) => ({
+            ...notebook,
+            notes: [note, ...notebook.notes],
+          })),
         }));
 
         return note;
       },
 
       updateNote: (noteId, data) => {
-        const target = get()
-          .notebooks.flatMap((notebook) => notebook.notes)
-          .find((note) => note.id === noteId);
+        const target = findNote(get().notebooks, noteId);
         if (!target || target.archivedAt !== null) return;
 
         const nextTags = data.tags ?? target.tags;
@@ -291,18 +277,11 @@ export const useNoteStore = create<NoteStore>()(
           tags: data.tags
             ? sortTags(mergeTags(state.tags, data.tags))
             : state.tags,
-          notebooks: state.notebooks.map((notebook) => ({
-            ...notebook,
-            notes: notebook.notes.map((note) =>
-              note.id === noteId ? { ...note, ...data, updatedOn: now } : note,
-            ),
-          })),
+          notebooks: mapNotes(state.notebooks, (note) =>
+            note.id === noteId ? { ...note, ...data, updatedOn: now } : note,
+          ),
         }));
       },
-
-      archiveNote: (noteId) => get().archiveNotes([noteId]),
-
-      unarchiveNote: (noteId) => get().unarchiveNotes([noteId]),
 
       archiveNotes: (noteIds) => {
         const ids = new Set(noteIds);
@@ -310,19 +289,15 @@ export const useNoteStore = create<NoteStore>()(
         const now = Date.now();
 
         set((state) => ({
-          notebooks: state.notebooks.map((notebook) =>
-            notebook.deletedAt !== null
-              ? notebook
-              : {
-                  ...notebook,
-                  notes: notebook.notes.map((note) =>
-                    ids.has(note.id) &&
-                    note.deletedAt === null &&
-                    note.archivedAt === null
-                      ? { ...note, archivedAt: now }
-                      : note,
-                  ),
-                },
+          notebooks: mapNotes(
+            state.notebooks,
+            (note) =>
+              ids.has(note.id) &&
+              note.deletedAt === null &&
+              note.archivedAt === null
+                ? { ...note, archivedAt: now }
+                : note,
+            isVisibleNotebook,
           ),
         }));
       },
@@ -332,67 +307,41 @@ export const useNoteStore = create<NoteStore>()(
         if (ids.size === 0) return;
 
         set((state) => ({
-          notebooks: state.notebooks.map((notebook) =>
-            notebook.deletedAt !== null
-              ? notebook
-              : {
-                  ...notebook,
-                  notes: notebook.notes.map((note) =>
-                    ids.has(note.id) &&
-                    note.deletedAt === null &&
-                    note.archivedAt !== null
-                      ? { ...note, archivedAt: null }
-                      : note,
-                  ),
-                },
+          notebooks: mapNotes(
+            state.notebooks,
+            (note) =>
+              ids.has(note.id) &&
+              note.deletedAt === null &&
+              note.archivedAt !== null
+                ? { ...note, archivedAt: null }
+                : note,
+            isVisibleNotebook,
           ),
         }));
       },
 
       toggleNotePin: (notebookId, noteId) => {
         set((state) => ({
-          notebooks: state.notebooks.map((notebook) =>
-            notebook.id === notebookId
-              ? {
-                  ...notebook,
-                  notes: notebook.notes.map((note) =>
-                    note.id === noteId && note.archivedAt === null
-                      ? { ...note, pinned: !note.pinned }
-                      : note,
-                  ),
-                }
-              : notebook,
-          ),
-        }));
-      },
-
-      toggleNoteFavorite: (notebookId, noteId) => {
-        set((state) => ({
-          notebooks: state.notebooks.map((notebook) =>
-            notebook.id === notebookId
-              ? {
-                  ...notebook,
-                  notes: notebook.notes.map((note) =>
-                    note.id === noteId && note.archivedAt === null
-                      ? { ...note, favorite: !note.favorite }
-                      : note,
-                  ),
-                }
-              : notebook,
+          notebooks: mapNotes(
+            state.notebooks,
+            (note) =>
+              note.id === noteId && note.archivedAt === null
+                ? { ...note, pinned: !note.pinned }
+                : note,
+            (notebook) => notebook.id === notebookId,
           ),
         }));
       },
 
       setNoteFavorite: (noteId, favorite) => {
         set((state) => ({
-          notebooks: state.notebooks.map((notebook) => ({
-            ...notebook,
-            notes: notebook.notes.map((note) =>
-              note.id === noteId && note.archivedAt === null
-                ? { ...note, favorite }
-                : note,
-            ),
-          })),
+          notebooks: mapNotes(state.notebooks, (note) =>
+            note.id === noteId &&
+            note.archivedAt === null &&
+            note.favorite !== favorite
+              ? { ...note, favorite }
+              : note,
+          ),
         }));
       },
 
@@ -403,14 +352,10 @@ export const useNoteStore = create<NoteStore>()(
         if (!note || note.archivedAt !== null) return;
 
         set((state) => ({
-          notebooks: state.notebooks.map((notebook) =>
-            notebook.id === notebookId
-              ? {
-                  ...notebook,
-                  notes: moveWithinGroup(notebook.notes, noteId, direction),
-                }
-              : notebook,
-          ),
+          notebooks: mapNotebook(state.notebooks, notebookId, (notebook) => ({
+            ...notebook,
+            notes: moveWithinGroup(notebook.notes, noteId, direction),
+          })),
         }));
       },
 
@@ -433,20 +378,21 @@ export const useNoteStore = create<NoteStore>()(
           const note = source.notes.find((item) => item.id === noteId);
           if (!note || note.archivedAt !== null) return state;
 
-          const movedNote: Note = {
-            ...note,
-            notebookId: targetNotebookId,
-          };
+          const movedNote: Note = { ...note, notebookId: targetNotebookId };
+          const withoutNote = mapNotebook(
+            state.notebooks,
+            sourceNotebookId,
+            (notebook) => ({
+              ...notebook,
+              notes: notebook.notes.filter((item) => item.id !== noteId),
+            }),
+          );
 
           return {
-            notebooks: state.notebooks.map((notebook) => {
-              if (notebook.id === sourceNotebookId) {
-                return {
-                  ...notebook,
-                  notes: notebook.notes.filter((item) => item.id !== noteId),
-                };
-              }
-              if (notebook.id === targetNotebookId) {
+            notebooks: mapNotebook(
+              withoutNote,
+              targetNotebookId,
+              (notebook) => {
                 const notes = [...notebook.notes];
                 const index =
                   targetIndex === undefined
@@ -454,63 +400,42 @@ export const useNoteStore = create<NoteStore>()(
                     : Math.max(0, Math.min(targetIndex, notes.length));
                 notes.splice(index, 0, movedNote);
                 return { ...notebook, notes };
-              }
-              return notebook;
-            }),
+              },
+            ),
           };
         });
       },
 
       deleteNote: (notebookId, noteId) => {
-        const now = new Date().getTime();
+        const now = Date.now();
         set((state) => ({
-          notebooks: state.notebooks.map((notebook) =>
-            notebook.id === notebookId
-              ? {
-                  ...notebook,
-                  notes: notebook.notes.map((note) =>
-                    note.id === noteId ? { ...note, deletedAt: now } : note,
-                  ),
-                }
-              : notebook,
+          notebooks: mapNotes(
+            state.notebooks,
+            (note) => (note.id === noteId ? { ...note, deletedAt: now } : note),
+            (notebook) => notebook.id === notebookId,
           ),
         }));
       },
 
       restoreNote: (noteId) => {
         set((state) => ({
-          notebooks: state.notebooks.map((notebook) => ({
-            ...notebook,
-            notes: notebook.notes.map((note) =>
-              note.id === noteId ? { ...note, deletedAt: null } : note,
-            ),
-          })),
+          notebooks: mapNotes(state.notebooks, (note) =>
+            note.id === noteId ? { ...note, deletedAt: null } : note,
+          ),
         }));
       },
 
       permanentlyDeleteNote: (notebookId, noteId) => {
         set((state) => ({
-          notebooks: state.notebooks.map((notebook) =>
-            notebook.id === notebookId
-              ? {
-                  ...notebook,
-                  notes: notebook.notes.filter((note) => note.id !== noteId),
-                }
-              : notebook,
-          ),
+          notebooks: mapNotebook(state.notebooks, notebookId, (notebook) => ({
+            ...notebook,
+            notes: notebook.notes.filter((note) => note.id !== noteId),
+          })),
           revisions: removeRevisions(state.revisions, [noteId]),
         }));
       },
 
-      emptyTrash: () => {
-        set((state) => {
-          const next = removeExpired(state, null);
-          return {
-            ...next,
-            revisions: pruneRevisions(state.revisions, next.notebooks),
-          };
-        });
-      },
+      emptyTrash: () => set((state) => purgeTrash(state, null)),
 
       purgeExpiredTrash: (retentionMs) => {
         if (retentionMs === null) return;
@@ -518,13 +443,7 @@ export const useNoteStore = create<NoteStore>()(
         const cutoff = Date.now() - retentionMs;
         if (!hasExpiredItems(get(), cutoff)) return;
 
-        set((state) => {
-          const next = removeExpired(state, cutoff);
-          return {
-            ...next,
-            revisions: pruneRevisions(state.revisions, next.notebooks),
-          };
-        });
+        set((state) => purgeTrash(state, cutoff));
       },
 
       deleteAllNotes: () => {

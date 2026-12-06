@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ToastType } from "@/shared/types";
@@ -63,7 +64,7 @@ export const Toast = ({ toast, onDismiss }: ToastProps) => {
   return (
     <div
       role={toast.type === "error" ? "alert" : "status"}
-      className={`toast ${toast.type}${exiting ? " exiting" : ""}`}
+      className={clsx("toast", toast.type, exiting && "exiting")}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}

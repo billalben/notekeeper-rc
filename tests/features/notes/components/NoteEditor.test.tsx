@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import i18n from "@/app/i18n";
 import { NoteEditor } from "@/features/notes/components/NoteEditor";
-import type { NoteSaveInput } from "@/features/notes/types";
+import type { NoteDraft } from "@/features/notes/types";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { makeNote, makeNotebook } from "@tests/factories";
 import { renderWithRouter } from "@tests/test-utils";
@@ -16,7 +16,7 @@ const renderEditor = (
 ) => {
   useSettingsStore.getState().setEditorSettings({ autosave });
 
-  const onSave = vi.fn((data: NoteSaveInput) => makeNote(data));
+  const onSave = vi.fn((data: NoteDraft) => makeNote(data));
   const props: Parameters<typeof NoteEditor>[0] = {
     noteId: "note-1",
     title: "Original title",
@@ -193,5 +193,96 @@ describe("NoteEditor save flow", () => {
     );
 
     expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("NoteEditor modal shell", () => {
+  it("renders as a dialog named after the note", () => {
+    renderEditor();
+
+    expect(
+      screen.getByRole("dialog", { name: "Original title" }),
+    ).toBeInTheDocument();
+  });
+
+  it("focuses the body when opening an existing note", async () => {
+    renderEditor();
+    await waitFor(() => expect(bodyField()).toHaveFocus());
+  });
+
+  it("focuses the title when drafting a new note", async () => {
+    renderEditor({ noteId: undefined, title: "", text: "", isNew: true });
+    await waitFor(() => expect(titleField()).toHaveFocus());
+  });
+
+  it("closes when the backdrop is pressed", () => {
+    const { props } = renderEditor();
+
+    fireEvent.mouseDown(screen.getByRole("dialog", { name: "Original title" }));
+
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores presses inside the editor card", () => {
+    const { props } = renderEditor();
+
+    fireEvent.mouseDown(bodyField());
+
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("NoteEditor actions", () => {
+  it("splits a pasted 'title, blank line, body' across both fields", async () => {
+    renderEditor({ noteId: undefined, title: "", text: "", isNew: true });
+
+    fireEvent.paste(titleField(), {
+      clipboardData: {
+        getData: () => "Shopping list\r\n\r\nMilk\nEggs",
+      },
+    });
+
+    expect(titleField()).toHaveValue("Shopping list");
+    expect(bodyField()).toHaveValue("Milk\nEggs");
+  });
+
+  it("leaves a paste alone once the note has content", () => {
+    renderEditor();
+
+    const notPrevented = fireEvent.paste(titleField(), {
+      clipboardData: { getData: () => "A\n\nB" },
+    });
+
+    expect(notPrevented).toBe(true);
+    expect(titleField()).toHaveValue("Original title");
+  });
+
+  it("moves to the body when Enter is pressed in the title", async () => {
+    const user = userEvent.setup();
+    renderEditor();
+
+    await user.click(titleField());
+    await user.keyboard("{Enter}");
+
+    expect(bodyField()).toHaveFocus();
+    expect(titleField()).toHaveValue("Original title");
+  });
+
+  it("copies the title and body and shows copied feedback", async () => {
+    const user = userEvent.setup();
+    const writeText = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockResolvedValue();
+    renderEditor();
+
+    await user.click(
+      screen.getByRole("button", { name: i18n.t("editor.copyNote") }),
+    );
+
+    expect(writeText).toHaveBeenCalledWith("Original title\n\nOriginal body");
+    expect(
+      await screen.findByRole("button", { name: i18n.t("editor.copied") }),
+    ).toBeInTheDocument();
+    writeText.mockRestore();
   });
 });

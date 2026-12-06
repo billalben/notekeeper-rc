@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
 import type { Note } from "@/shared/types";
 import type { MoveDirection } from "@/shared/lib/notes";
@@ -77,7 +78,7 @@ const StaticNoteList = (props: NoteListProps) => {
 
   return (
     <div
-      className={`note-list${isSelecting ? " is-selecting" : ""}`}
+      className={clsx("note-list", isSelecting && "is-selecting")}
       data-note-panel
     >
       {notes.map((note) => renderNoteCard(note, props))}
@@ -93,9 +94,10 @@ const VirtualNoteList = (props: NoteListProps) => {
   return (
     <div
       ref={containerRef}
-      className={`note-list is-virtualized${
-        isSelecting ? " is-selecting" : ""
-      }`}
+      className={clsx(
+        "note-list is-virtualized",
+        isSelecting && "is-selecting",
+      )}
       data-note-panel
       style={{
         height: totalHeight + (isSelecting ? NOTE_SELECTION_BAR_SPACE : 0),
@@ -131,7 +133,7 @@ export const NoteList = (props: NoteListProps) => {
   if (notes.length === 0) {
     return (
       <div
-        className={`note-list${isSelecting ? " is-selecting" : ""}`}
+        className={clsx("note-list", isSelecting && "is-selecting")}
         data-note-panel
       >
         <div className="empty-notes">

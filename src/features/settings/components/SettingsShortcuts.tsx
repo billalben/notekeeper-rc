@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRecordHotkeys } from "react-hotkeys-hook";
@@ -146,9 +147,10 @@ export const SettingsShortcuts = () => {
                   <div className="shortcut-control">
                     <button
                       type="button"
-                      className={`shortcut-key-btn${
-                        isThisRecording ? " is-recording" : ""
-                      }`}
+                      className={clsx(
+                        "shortcut-key-btn",
+                        isThisRecording && "is-recording",
+                      )}
                       aria-label={t("settings.shortcuts.changeShortcut", {
                         action: label,
                       })}

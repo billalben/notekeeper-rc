@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 interface SwitchProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -10,7 +11,7 @@ export const Switch = ({ checked, onChange, label }: SwitchProps) => (
     role="switch"
     aria-checked={checked}
     aria-label={label}
-    className={`settings-switch${checked ? " active" : ""}`}
+    className={clsx("settings-switch", checked && "active")}
     onClick={() => onChange(!checked)}
   >
     <span className="settings-switch-thumb" />

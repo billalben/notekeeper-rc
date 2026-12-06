@@ -4,10 +4,16 @@ import { ArchiveView } from "@/features/archive/components/ArchiveView";
 import { TagFilterBar } from "@/features/tags/components/TagFilterBar";
 import { NotesPanel } from "@/features/notes/components/NotesPanel";
 import { TrashView } from "@/features/trash/components/TrashView";
-import type {
-  NoteListHandlers,
-  NoteWithMoveFlags,
-} from "@/features/notes/types";
+import { useActiveNotebook } from "@/app/hooks/useActiveNotebook";
+import { useWorkspaceRoute } from "@/app/router/useWorkspaceRoute";
+import { useNoteCollections } from "@/features/notes/hooks/useNoteCollections";
+import type { NoteListHandlers } from "@/features/notes/types";
+import { useWorkspaceNavigation } from "@/shared/hooks/useWorkspaceNavigation";
+import {
+  useNotebookNames,
+  useVisibleNotebooks,
+} from "@/shared/stores/noteSelectors";
+import { useNoteStore } from "@/shared/stores/useNoteStore";
 import type { MainView } from "@/shared/types/route";
 import type { Note } from "@/shared/types";
 import { Fab } from "@/shared/ui/Fab";
@@ -21,65 +27,58 @@ const StatisticsView = lazy(() =>
 
 export interface MainPanelProps {
   view: MainView;
-  isFiltering: boolean;
-  tagFilterLabel: string;
-  activeNotebookName: string;
-  allTags: string[];
-  activeTags: string[];
-  onToggleTag: (tag: string) => void;
-  allNotes: NoteWithMoveFlags[];
-  recentNotes: NoteWithMoveFlags[];
-  pinnedNotes: NoteWithMoveFlags[];
-  favoriteNotes: NoteWithMoveFlags[];
-  activeNotes: NoteWithMoveFlags[];
-  canMoveToNotebook: boolean;
-  notebookNames: Record<string, string>;
-  hasVisibleNotebooks: boolean;
   isSplitEnabled: boolean;
-  selectedNoteId: string | null;
-  selectionDisabled: boolean;
   handlers: NoteListHandlers;
   onArchiveSelected: (notes: Note[]) => void;
   onUnarchiveSelected: (notes: Note[]) => void;
-  onOpenRecent: (note: Note) => void;
-  onOpenStatsNote: (note: Note) => void;
+  /** Opens a note inside its own notebook (Recent and Statistics). */
+  onOpenNoteInNotebook: (note: Note) => void;
   onNewNote: () => void;
   onCreateNotebook: () => void;
 }
 
+/**
+ * The main content area for the current view. Reads the note lists, tag filter
+ * and notebook data it shows from the route and stores; the shell only passes
+ * the view and the note actions.
+ */
 export const MainPanel = ({
   view,
-  isFiltering,
-  tagFilterLabel,
-  activeNotebookName,
-  allTags,
-  activeTags,
-  onToggleTag,
-  allNotes,
-  recentNotes,
-  pinnedNotes,
-  favoriteNotes,
-  activeNotes,
-  canMoveToNotebook,
-  notebookNames,
-  hasVisibleNotebooks,
   isSplitEnabled,
-  selectedNoteId,
-  selectionDisabled,
   handlers,
   onArchiveSelected,
   onUnarchiveSelected,
-  onOpenRecent,
-  onOpenStatsNote,
+  onOpenNoteInNotebook,
   onNewNote,
   onCreateNotebook,
 }: MainPanelProps) => {
+  const route = useWorkspaceRoute();
+  const { toggleTag } = useWorkspaceNavigation();
+  const notebooks = useNoteStore((state) => state.notebooks);
+  const allTags = useNoteStore((state) => state.tags);
+  const visibleNotebooks = useVisibleNotebooks();
+  const notebookNames = useNotebookNames();
+  const { activeNotebook } = useActiveNotebook();
+
+  const activeTags = route.tags;
+  const isFiltering = activeTags.length > 0;
+  const tagFilterLabel = activeTags.map((tag) => `#${tag}`).join(", ");
+  const activeNotebookName = activeNotebook?.name ?? "";
+  const hasVisibleNotebooks = visibleNotebooks.length > 0;
+  const selectedNoteId = route.noteId;
+
+  const { activeNotes, favoriteNotes, pinnedNotes, allNotes, recentNotes } =
+    useNoteCollections({ notebooks, activeNotebook, activeTags, view });
+
   const { t } = useTranslation();
 
   if (view === "stats") {
     return (
       <Suspense fallback={null}>
-        <StatisticsView onOpenNote={onOpenStatsNote} onNewNote={onNewNote} />
+        <StatisticsView
+          onOpenNote={onOpenNoteInNotebook}
+          onNewNote={onNewNote}
+        />
       </Suspense>
     );
   }
@@ -96,10 +95,10 @@ export const MainPanel = ({
   }
 
   const listProps = {
-    canMoveToNotebook,
+    canMoveToNotebook: visibleNotebooks.length > 1,
     selectedNoteId: isSplitEnabled ? selectedNoteId : undefined,
     onArchiveSelected,
-    selectionDisabled,
+    selectionDisabled: isSplitEnabled && selectedNoteId !== null,
     ...handlers,
   };
 
@@ -127,7 +126,7 @@ export const MainPanel = ({
         emptyMessage={t("notes.noRecent")}
         emptyIcon="history"
         {...listProps}
-        onOpen={isSplitEnabled ? handlers.onOpen : onOpenRecent}
+        onOpen={isSplitEnabled ? handlers.onOpen : onOpenNoteInNotebook}
       />
     );
   }
@@ -184,7 +183,7 @@ export const MainPanel = ({
           <TagFilterBar
             tags={allTags}
             activeTags={activeTags}
-            onToggle={onToggleTag}
+            onToggle={toggleTag}
           />
         </NotesPanel>
       ) : (
@@ -198,7 +197,7 @@ export const MainPanel = ({
           <TagFilterBar
             tags={allTags}
             activeTags={activeTags}
-            onToggle={onToggleTag}
+            onToggle={toggleTag}
           />
 
           <div className="note-list" data-note-panel>

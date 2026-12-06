@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
 import { formatChord } from "@/shared/lib/shortcuts";
 import { Icon, type IconName } from "@/shared/ui/Icon";
@@ -72,7 +73,7 @@ export const NoteToolbar = ({
   return (
     <div className="note-toolbar">
       <div
-        className={`note-fmt${isPreview ? " is-disabled" : ""}`}
+        className={clsx("note-fmt", isPreview && "is-disabled")}
         role="toolbar"
         aria-label={t("editor.toolbar.formatting")}
       >
@@ -95,7 +96,7 @@ export const NoteToolbar = ({
             >
               {button.glyph ? (
                 <span
-                  className={`note-glyph${button.italic ? " is-italic" : ""}`}
+                  className={clsx("note-glyph", button.italic && "is-italic")}
                   aria-hidden="true"
                 >
                   {button.glyph}

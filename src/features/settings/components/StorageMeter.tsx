@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
 import { useStorageUsage } from "@/features/statistics/hooks/useStorageUsage";
 import { formatBytes, isStorageUsageWarning } from "@/shared/lib/storage";
@@ -25,9 +26,10 @@ export const StorageMeter = () => {
           {formatBytes(bytes)} / ~{formatBytes(quota)}
         </span>
         <span
-          className={`text-label-large${
-            isWarning ? " storage-meter-warning" : ""
-          }`}
+          className={clsx(
+            "text-label-large",
+            isWarning && "storage-meter-warning",
+          )}
         >
           {percent.toFixed(1)}%
         </span>
@@ -42,7 +44,7 @@ export const StorageMeter = () => {
         aria-valuenow={Math.round(percent)}
       >
         <div
-          className={`storage-meter-fill${isWarning ? " warning" : ""}`}
+          className={clsx("storage-meter-fill", isWarning && "warning")}
           style={{ width: `${Math.min(100, percent)}%` }}
         />
       </div>

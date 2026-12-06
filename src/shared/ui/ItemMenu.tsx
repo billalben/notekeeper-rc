@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { Fragment, type ReactNode } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Icon, type IconName } from "./Icon";
@@ -48,9 +49,11 @@ export const ItemMenu = ({ label, items, children }: ItemMenuProps) => (
               <DropdownMenu.Separator className="item-menu-separator" />
             )}
             <DropdownMenu.Item
-              className={`item-menu-action${item.danger ? " danger" : ""}${
-                item.filled ? " is-filled" : ""
-              }`}
+              className={clsx(
+                "item-menu-action",
+                item.danger && "danger",
+                item.filled && "is-filled",
+              )}
               disabled={item.disabled}
               onSelect={item.onSelect}
               onClick={(event) => event.stopPropagation()}

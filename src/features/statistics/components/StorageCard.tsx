@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
 import { formatBytes } from "@/shared/lib/storage";
 import { useStorageUsage } from "../hooks/useStorageUsage";
@@ -24,7 +25,7 @@ export const StorageCard = () => {
           </span>
           <div className="stats-storage-right">
             <div
-              className={`storage-thin-bar${percent >= 80 ? " warning" : ""}`}
+              className={clsx("storage-thin-bar", percent >= 80 && "warning")}
               role="progressbar"
               aria-label={t("stats.storageUsed")}
               aria-valuemin={0}

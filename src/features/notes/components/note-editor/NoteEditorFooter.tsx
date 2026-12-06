@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
 import { useRelativeTime } from "@/shared/hooks/useRelativeTime";
 import { formatChord } from "@/shared/lib/shortcuts";
@@ -46,7 +47,7 @@ export const NoteEditorFooter = ({
     <div className="note-foot">
       <div className="note-meta">
         <span
-          className={`note-status${dirty ? " is-dirty" : ""}`}
+          className={clsx("note-status", dirty && "is-dirty")}
           role="status"
           aria-live="polite"
         >

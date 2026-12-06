@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Icon } from "@/shared/ui/Icon";
@@ -38,21 +39,24 @@ export const MoreSection = ({
     <>
       <Icon
         name="insights"
-        className={`sidebar-indicator${base === "stats" ? " is-selected" : ""}`}
+        className={clsx("sidebar-indicator", base === "stats" && "is-selected")}
         title={t("sidebar.statistics")}
         decorative
         filled={base === "stats"}
       />
       <Icon
         name="archive"
-        className={`sidebar-indicator${base === "archive" ? " is-selected" : ""}`}
+        className={clsx(
+          "sidebar-indicator",
+          base === "archive" && "is-selected",
+        )}
         title={t("sidebar.archive")}
         decorative
         filled={base === "archive"}
       />
       <Icon
         name="delete"
-        className={`sidebar-indicator${base === "trash" ? " is-selected" : ""}`}
+        className={clsx("sidebar-indicator", base === "trash" && "is-selected")}
         title={t("sidebar.trash")}
         decorative
         filled={base === "trash"}

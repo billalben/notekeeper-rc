@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
 interface StatCardProps {
@@ -16,9 +17,12 @@ export const StatCard = ({
   children,
 }: StatCardProps) => (
   <section
-    className={`stats-card stats-span-${span}${emphasized ? " emphasized" : ""}${
-      className ? ` ${className}` : ""
-    }`}
+    className={clsx(
+      "stats-card",
+      `stats-span-${span}`,
+      emphasized && "emphasized",
+      className,
+    )}
   >
     <h3 className="stats-card-title text-title-small">{title}</h3>
     {children}

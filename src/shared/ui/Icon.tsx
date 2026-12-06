@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import {
   Archive,
   ArchiveRestore,
@@ -152,7 +153,7 @@ export const Icon = ({
 
   return (
     <Glyph
-      className={`icon${className ? ` ${className}` : ""}`}
+      className={clsx("icon", className)}
       size="1em"
       fill={filled ? "currentColor" : "none"}
       aria-label={label}

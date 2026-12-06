@@ -12,8 +12,6 @@ export interface NoteDraft {
   favorite: boolean;
 }
 
-export type NoteSaveInput = NoteDraft;
-
 /** Shared callbacks threaded through the note list and its cards. */
 export interface NoteListHandlers {
   onOpen: (note: Note) => void;

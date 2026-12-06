@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "@/shared/stores/useToastStore";
@@ -166,9 +167,12 @@ export const NoteCard = memo(function NoteCard({
 
   return (
     <div
-      className={`card${isSelected ? " is-selected" : ""}${
-        isSelecting ? " is-selecting" : ""
-      }${isChecked ? " is-checked" : ""}`}
+      className={clsx(
+        "card",
+        isSelected && "is-selected",
+        isSelecting && "is-selecting",
+        isChecked && "is-checked",
+      )}
       role="button"
       tabIndex={0}
       aria-current={isSelected ? "true" : undefined}

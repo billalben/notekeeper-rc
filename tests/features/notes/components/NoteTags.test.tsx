@@ -53,6 +53,18 @@ describe("NoteTags", () => {
     expect(input).toHaveValue("");
   });
 
+  it("commits a brand-new tag with Enter when no suggestion matches", async () => {
+    const user = userEvent.setup();
+    const { props, input } = renderTags();
+
+    await user.type(input, "brandnew");
+    await user.keyboard("{Enter}");
+
+    expect(props.onCreateTag).toHaveBeenCalledWith("brandnew");
+    expect(props.onChange).toHaveBeenCalledWith(["brandnew"]);
+    expect(input).toHaveValue("");
+  });
+
   it("commits the raw input on comma", async () => {
     const user = userEvent.setup();
     const { props, input } = renderTags();

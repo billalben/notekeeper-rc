@@ -1,55 +1,36 @@
+import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
 import type { KeyboardEvent, PointerEvent } from "react";
-import { NoteEditor } from "@/features/notes/components/NoteEditor";
-import type { NoteSaveInput } from "@/features/notes/types";
-import type { Note, Notebook } from "@/shared/types";
+import {
+  WorkspaceNoteEditor,
+  type WorkspaceEditorCallbacks,
+} from "@/app/WorkspaceNoteEditor";
+import type { Note } from "@/shared/types";
 
 interface SplitEditorPaneProps {
   isCreatingNote: boolean;
   note: Note | null;
-  activeNotebookId: string | null;
-  notebooks: Notebook[];
-  tagSuggestions: string[];
-  tagUsage: Record<string, number>;
   isResizing: boolean;
-  newNoteTitle?: string;
-  newNoteText?: string;
   onResizeStart: (event: PointerEvent<HTMLDivElement>) => void;
   onResizeKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
-  onSave: (data: NoteSaveInput) => Note | undefined;
-  onCreateTag: (tag: string) => void;
-  onDeleteTag: (tag: string) => void;
-  onDelete: (noteId: string) => void;
-  onDirtyChange: (dirty: boolean) => void;
-  onClose: () => void;
+  editorCallbacks: WorkspaceEditorCallbacks;
 }
 
 /** The right-hand editor pane used in the split presentation. */
 export const SplitEditorPane = ({
   isCreatingNote,
   note,
-  activeNotebookId,
-  notebooks,
-  tagSuggestions,
-  tagUsage,
   isResizing,
-  newNoteTitle,
-  newNoteText,
   onResizeStart,
   onResizeKeyDown,
-  onSave,
-  onCreateTag,
-  onDeleteTag,
-  onDelete,
-  onDirtyChange,
-  onClose,
+  editorCallbacks,
 }: SplitEditorPaneProps) => {
   const { t } = useTranslation();
 
   return (
     <aside className="split-editor" data-split-editor>
       <div
-        className={`split-resizer${isResizing ? " resizing" : ""}`}
+        className={clsx("split-resizer", isResizing && "resizing")}
         role="separator"
         aria-orientation="vertical"
         aria-label={t("editor.resizePane")}
@@ -57,31 +38,12 @@ export const SplitEditorPane = ({
         onPointerDown={onResizeStart}
         onKeyDown={onResizeKeyDown}
       />
-      <NoteEditor
+      <WorkspaceNoteEditor
         key={isCreatingNote ? "new" : note?.id}
         variant="split"
-        noteId={isCreatingNote ? undefined : note?.id}
-        title={isCreatingNote ? newNoteTitle : note?.title}
-        text={isCreatingNote ? newNoteText : note?.text}
-        tags={isCreatingNote ? undefined : note?.tags}
-        favorite={isCreatingNote ? undefined : note?.favorite}
-        notebookId={
-          isCreatingNote
-            ? (activeNotebookId ?? "")
-            : (note?.notebookId ?? activeNotebookId ?? "")
-        }
-        notebooks={notebooks}
-        tagSuggestions={tagSuggestions}
-        tagUsage={tagUsage}
-        isNew={isCreatingNote}
-        postedOn={isCreatingNote ? undefined : note?.postedOn}
-        updatedOn={isCreatingNote ? undefined : note?.updatedOn}
-        onSave={onSave}
-        onCreateTag={onCreateTag}
-        onDeleteTag={onDeleteTag}
-        onDelete={onDelete}
-        onDirtyChange={onDirtyChange}
-        onClose={onClose}
+        note={note}
+        isCreatingNote={isCreatingNote}
+        callbacks={editorCallbacks}
       />
     </aside>
   );

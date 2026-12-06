@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Navigate, Outlet, useLocation, useParams } from "react-router";
 import {
   basePath,
@@ -22,14 +23,24 @@ const findVisibleNote = (noteId: string | undefined): Note | null => {
   return null;
 };
 
-/** Redirect unknown notebooks to the default workspace view. */
+/**
+ * Redirect unknown notebooks to the default workspace view, and remember a
+ * valid one as the last-used notebook.
+ */
 export const NotebookGuard = () => {
   const { notebookId } = useParams();
   const { search } = useLocation();
   const notebooks = useNoteStore((state) => state.notebooks);
+  const setActiveNotebook = useNoteStore((state) => state.setActiveNotebook);
   const exists = notebooks.some(
     (notebook) => notebook.id === notebookId && notebook.deletedAt === null,
   );
+
+  // The URL is the source of truth while on a notebook route; remember it as
+  // the default for drafts opened from other views.
+  useEffect(() => {
+    if (exists && notebookId) setActiveNotebook(notebookId);
+  }, [exists, notebookId, setActiveNotebook]);
 
   return exists ? <Outlet /> : <Navigate to={`/all${search}`} replace />;
 };

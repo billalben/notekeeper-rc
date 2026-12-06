@@ -1,17 +1,8 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ClipboardEvent as ReactClipboardEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from "react";
+import { clsx } from "clsx";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
-import { copyText } from "@/shared/lib/clipboard";
-import { downloadFile, MIME_MARKDOWN, slugify } from "@/shared/lib/export";
-import { useFocusTrap } from "@/shared/hooks/useFocusTrap";
 import { isOverlayPath } from "@/shared/lib/workspacePaths";
 import { toast } from "@/shared/stores/useToastStore";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
@@ -19,11 +10,13 @@ import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { useUIStore } from "@/shared/stores/useUIStore";
 import type { Note, NoteRevision, Notebook } from "@/shared/types";
 import { ConfirmModal } from "@/shared/ui/ConfirmModal";
-import { Icon } from "@/shared/ui/Icon";
+import { Dialog, DialogTitle } from "@/shared/ui/Dialog";
 import { useAutoSave } from "../hooks/useAutoSave";
 import { useMarkdownEditing } from "../hooks/useMarkdownEditing";
+import { useNoteEditorActions } from "../hooks/useNoteEditorActions";
 import { useNoteDraft } from "../hooks/useNoteDraft";
-import type { NoteSaveInput } from "../types";
+import type { NoteDraft } from "../types";
+import { NoteConflictBanner } from "./note-editor/NoteConflictBanner";
 import { NoteEditorBody } from "./note-editor/NoteEditorBody";
 import { NoteEditorFooter } from "./note-editor/NoteEditorFooter";
 import { NoteEditorHeader } from "./note-editor/NoteEditorHeader";
@@ -49,7 +42,7 @@ export interface NoteEditorProps {
   isNew: boolean;
   postedOn?: number;
   updatedOn?: number;
-  onSave: (data: NoteSaveInput) => Note | undefined;
+  onSave: (data: NoteDraft) => Note | undefined;
   onCreateTag: (tag: string) => void;
   onDeleteTag: (tag: string) => void;
   onDelete?: (noteId: string) => void;
@@ -86,7 +79,6 @@ export const NoteEditor = ({
   const [isConfirmingClose, setIsConfirmingClose] = useState(false);
   const [isConfirmingReload, setIsConfirmingReload] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const autosave = useSettingsStore((state) => state.editor.autosave);
   const showWordCount = useSettingsStore((state) => state.editor.showWordCount);
@@ -99,9 +91,7 @@ export const NoteEditor = ({
   const isFullscreen = isModal && presentation === "full";
 
   const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
-  const copyTimerRef = useRef<number | null>(null);
   const initialIsNewRef = useRef(isNew);
 
   const {
@@ -144,6 +134,13 @@ export const NoteEditor = ({
   });
 
   const { bodyRef, handleFormat } = useMarkdownEditing({ text, setText });
+  const {
+    copied,
+    handleCopy,
+    handleDownload,
+    handleTitlePaste,
+    handleTitleKeyDown,
+  } = useNoteEditorActions({ title, text, setTitle, setText, bodyRef });
 
   const revisions = useNoteStore(
     (state) => state.revisions[draftNoteId ?? ""] ?? EMPTY_REVISIONS,
@@ -170,22 +167,14 @@ export const NoteEditor = ({
     toast.info(t("toasts.noteUpdatedElsewhere"));
   }, [adoptedExternalAt, t]);
 
-  useFocusTrap(dialogRef, isModal && !isConfirmingClose && !isTourOpen);
-
-  useEffect(() => {
-    if (!isModal || isTourOpen) return;
+  // Radix calls this once the portalled content is mounted, which is the
+  // first moment the title and body fields exist.
+  const focusInitialField = (event: Event) => {
+    event.preventDefault();
+    if (isTourOpen) return;
     if (initialIsNewRef.current) titleRef.current?.focus();
     else bodyRef.current?.focus();
-  }, [isModal, isTourOpen, bodyRef]);
-
-  useEffect(
-    () => () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-    },
-    [],
-  );
+  };
 
   const handleModeChange = (next: EditorMode) => {
     setMode(next);
@@ -238,53 +227,6 @@ export const NoteEditor = ({
     onClose();
   };
 
-  const handleDownload = () => {
-    try {
-      const filename = `${slugify(title) || "note"}.md`;
-      downloadFile(
-        filename,
-        `# ${title || t("common.untitledNote")}\n\n${text}`,
-        MIME_MARKDOWN,
-      );
-    } catch {
-      toast.error(t("toasts.exportNoteFailed"));
-    }
-  };
-
-  const handleCopy = async () => {
-    const content = title.trim() ? `${title}\n\n${text}` : text;
-    const succeeded = await copyText(content);
-    if (succeeded) {
-      toast.success(t("toasts.copyNoteSuccess"));
-      setCopied(true);
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1500);
-    } else {
-      toast.error(t("toasts.copyNoteFailed"));
-    }
-  };
-
-  const handleTitlePaste = (event: ReactClipboardEvent<HTMLInputElement>) => {
-    if (title.trim() || text.trim()) return;
-    const pasted = event.clipboardData?.getData("text/plain") ?? "";
-    const normalized = pasted.replace(/\r\n?/g, "\n");
-    const splitAt = normalized.indexOf("\n\n");
-    if (splitAt === -1) return;
-    event.preventDefault();
-    setTitle(normalized.slice(0, splitAt).trim());
-    setText(normalized.slice(splitAt + 2).replace(/^\n+/, ""));
-    requestAnimationFrame(() => bodyRef.current?.focus());
-  };
-
-  const handleTitleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      bodyRef.current?.focus();
-    }
-  };
-
   useActionHotkey(
     "closeModal",
     () => {
@@ -329,17 +271,12 @@ export const NoteEditor = ({
 
   const dialog = (
     <div
-      ref={dialogRef}
-      className={`note-dialog${
-        isFullscreen
-          ? " is-fullscreen"
-          : isModal && isExpanded
-            ? " is-expanded"
-            : ""
-      }${isModal ? "" : " is-inline"}`}
-      role={isModal ? "dialog" : undefined}
-      aria-modal={isModal ? "true" : undefined}
-      aria-labelledby={titleId}
+      className={clsx("note-dialog", {
+        "is-fullscreen": isFullscreen,
+        "is-expanded": !isFullscreen && isModal && isExpanded,
+        "is-inline": !isModal,
+      })}
+      aria-labelledby={isModal ? undefined : titleId}
     >
       <NoteEditorHeader
         notebooks={notebooks}
@@ -375,33 +312,10 @@ export const NoteEditor = ({
       />
 
       {hasExternalConflict && (
-        <div className="note-conflict" role="alert">
-          <Icon name="sync_problem" />
-          <div className="note-conflict-text">
-            <span className="text-label-large">
-              {t("editor.conflictTitle")}
-            </span>
-            <span className="text-body-small">
-              {t("editor.conflictDescription")}
-            </span>
-          </div>
-          <div className="note-conflict-actions">
-            <button
-              type="button"
-              className="note-btn is-ghost"
-              onClick={() => setIsConfirmingReload(true)}
-            >
-              {t("editor.conflictReload")}
-            </button>
-            <button
-              type="button"
-              className="note-btn is-primary"
-              onClick={keepLocalVersion}
-            >
-              {t("editor.conflictKeepMine")}
-            </button>
-          </div>
-        </div>
+        <NoteConflictBanner
+          onReload={() => setIsConfirmingReload(true)}
+          onKeepMine={keepLocalVersion}
+        />
       )}
 
       {isHistoryOpen ? (
@@ -447,14 +361,33 @@ export const NoteEditor = ({
   return (
     <>
       {isModal ? (
-        <div
-          className={`note-overlay${isFullscreen ? " is-fullscreen" : ""}`}
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) requestClose();
+        // The full-screen `.note-overlay` is the dialog content itself, so a
+        // click on its backdrop area is handled here rather than by Radix.
+        // While the tour runs, the dialog stays non-modal so the tour's
+        // tooltip remains focusable and clickable.
+        <Dialog
+          showOverlay={false}
+          modal={!isTourOpen}
+          contentClassName={clsx(
+            "note-overlay",
+            isFullscreen && "is-fullscreen",
+          )}
+          contentProps={{
+            "aria-describedby": undefined,
+            onMouseDown: (event) => {
+              if (event.target === event.currentTarget) requestClose();
+            },
+            onOpenAutoFocus: focusInitialField,
+            onInteractOutside: (event) => {
+              if (isTourOpen) event.preventDefault();
+            },
           }}
         >
+          <DialogTitle className="visually-hidden">
+            {title || t("common.untitledNote")}
+          </DialogTitle>
           {dialog}
-        </div>
+        </Dialog>
       ) : (
         dialog
       )}

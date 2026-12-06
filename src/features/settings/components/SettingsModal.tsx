@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useState, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
@@ -108,9 +109,10 @@ export const SettingsModal = ({
             <button
               key={item.id}
               type="button"
-              className={`settings-nav-item${
-                section === item.id ? " active" : ""
-              }`}
+              className={clsx(
+                "settings-nav-item",
+                section === item.id && "active",
+              )}
               aria-current={section === item.id ? "page" : undefined}
               onClick={() => selectSection(item.id)}
             >

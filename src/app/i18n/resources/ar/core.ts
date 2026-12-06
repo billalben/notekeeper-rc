@@ -130,6 +130,11 @@ export const toasts = {
   storageAlmostFull: "التخزين شبه ممتلئ",
   storageAlmostFullDesc: "أفرغ مساحة أو صدّر نسخة احتياطية قريبًا.",
   storageAlmostFullAction: "إدارة التخزين",
+  storageFull: "مساحة تخزين المتصفح ممتلئة",
+  storageFullDesc:
+    "أفرغ بعض المساحة أو صدّر نسخة احتياطية. قد لا تُحفظ التغييرات الأخيرة.",
+  saveFailed: "تعذّر حفظ تغييراتك",
+  saveFailedDesc: "حظر هذا المتصفح التخزين المحلي. تحقّق من إعداداتك.",
   previewNoteSaved: "تم حفظ الملاحظة",
   previewNoteSavedDesc: "تم حفظ تغييراتك.",
   previewImportError: "تعذّر استيراد الملاحظات",

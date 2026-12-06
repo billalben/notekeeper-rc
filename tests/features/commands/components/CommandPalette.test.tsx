@@ -7,6 +7,7 @@ import { SEARCH_HISTORY_STORAGE_KEY } from "@/shared/stores/storageKeys";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import { makeNote, makeNotebook } from "@tests/factories";
 import { renderWithRouter } from "@tests/test-utils";
+import { useLocation } from "react-router";
 
 const renderPalette = (
   overrides: Partial<Parameters<typeof CommandPalette>[0]> = {},
@@ -195,5 +196,56 @@ describe("CommandPalette", () => {
     await user.click(await screen.findByRole("button", { name: "project" }));
 
     expect(screen.getByRole("combobox")).toHaveValue("project");
+  });
+});
+
+const LocationProbe = () => {
+  const { pathname, search } = useLocation();
+  return <output data-testid="location">{`${pathname}${search}`}</output>;
+};
+
+const renderPaletteAt = (entry: string) => {
+  useNoteStore.setState({
+    notebooks: [makeNotebook({ id: "nb", name: "Work" })],
+  });
+  renderWithRouter(
+    <>
+      <CommandPalette
+        activeTags={["work"]}
+        onOpenNote={vi.fn()}
+        onClose={vi.fn()}
+        onCreateNotebook={vi.fn()}
+      />
+      <LocationProbe />
+    </>,
+    { initialEntries: [entry] },
+  );
+};
+
+const runCommand = async (id: string) => {
+  const user = userEvent.setup();
+  const option = document.querySelector<HTMLElement>(
+    `[data-value="command:${id}"]`,
+  );
+  if (!option) throw new Error(`Missing command ${id}`);
+  await user.click(option);
+};
+
+const currentLocation = () => screen.getByTestId("location").textContent;
+
+describe("CommandPalette navigation", () => {
+  it.each([
+    ["view-recent", "/recent"],
+    ["notebook-nb", "/notebooks/nb"],
+    ["new-note", "/all/note/new?tag=work"],
+    ["settings-data", "/all/settings/data?tag=work"],
+    ["shortcut-help", "/all/shortcuts?tag=work"],
+    ["clear-tag-filters", "/all"],
+  ])("runs %s and lands on %s", async (id, expected) => {
+    renderPaletteAt("/all/search?tag=work");
+
+    await runCommand(id);
+
+    await waitFor(() => expect(currentLocation()).toBe(expected));
   });
 });

@@ -115,6 +115,11 @@ export const toasts = {
   storageAlmostFull: "Storage almost full",
   storageAlmostFullDesc: "Free up space or export a backup soon.",
   storageAlmostFullAction: "Manage storage",
+  storageFull: "Browser storage is full",
+  storageFullDesc:
+    "Free up space or export a backup. Recent changes may not be saved.",
+  saveFailed: "Couldn't save your changes",
+  saveFailedDesc: "This browser blocked local storage. Check your settings.",
   previewNoteSaved: "Note saved",
   previewNoteSavedDesc: "Your changes were saved.",
   previewImportError: "Couldn't import notes",

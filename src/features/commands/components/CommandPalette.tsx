@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import {
   useCallback,
   useDeferredValue,
@@ -5,13 +6,11 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
 import { Command } from "cmdk";
-import type { RangeTuple } from "fuse.js";
 import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
+import { useWorkspaceNavigation } from "@/shared/hooks/useWorkspaceNavigation";
 import { useNoteSearch } from "@/features/search/hooks/useNoteSearch";
 import {
   collectSearchEntries,
@@ -31,16 +30,12 @@ import {
   type PaletteCommand,
 } from "@/features/commands/lib/commands";
 import { Dialog, DialogTitle } from "@/shared/ui/Dialog";
+import { NoteResultItem } from "./NoteResultItem";
+import { RecentSearches } from "./RecentSearches";
 import { Icon } from "@/shared/ui/Icon";
 import { downloadBackupFile } from "@/shared/lib/export";
 import { formatChord } from "@/shared/lib/shortcuts";
-import {
-  appendOverlay,
-  basePath,
-  toBaseView,
-  withNote,
-  withSearch,
-} from "@/shared/lib/workspacePaths";
+import { toBaseView } from "@/shared/lib/workspacePaths";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
 import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { useThemeStore } from "@/shared/stores/useThemeStore";
@@ -56,34 +51,7 @@ interface CommandPaletteProps {
   onCreateNotebook: () => void;
 }
 
-type PaletteItem =
-  | { kind: "command"; command: PaletteCommand }
-  | { kind: "note"; result: SearchResult };
-
-const highlight = (
-  text: string,
-  ranges: ReadonlyArray<RangeTuple>,
-): ReactNode => {
-  if (ranges.length === 0) return text;
-
-  const sorted = [...ranges].sort((a, b) => a[0] - b[0]);
-  const nodes: ReactNode[] = [];
-  let cursor = 0;
-
-  sorted.forEach(([start, end], index) => {
-    if (start < cursor) return;
-    if (start > cursor) nodes.push(text.slice(cursor, start));
-    nodes.push(
-      <mark key={index} className="search-highlight">
-        {text.slice(start, end + 1)}
-      </mark>,
-    );
-    cursor = end + 1;
-  });
-
-  if (cursor < text.length) nodes.push(text.slice(cursor));
-  return nodes;
-};
+const REPLACE = { replace: true } as const;
 
 export const CommandPalette = ({
   activeTags,
@@ -92,8 +60,14 @@ export const CommandPalette = ({
   onCreateNotebook,
 }: CommandPaletteProps) => {
   const { t } = useTranslation();
-  const go = useNavigate();
-  const location = useLocation();
+  const {
+    openNewNote,
+    openBase,
+    openNotebook,
+    openSettings: openSettingsOverlay,
+    openShortcuts,
+    clearTags,
+  } = useWorkspaceNavigation();
   const notebooks = useNoteStore((state) => state.notebooks);
   const theme = useThemeStore((state) => state.theme);
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
@@ -117,51 +91,33 @@ export const CommandPalette = ({
   const isAwaitingResults =
     hasNoteQuery && (isIndexing || isPending || deferredQuery !== query);
 
-  const replaceTo = useCallback(
-    (to: string) => {
-      go(to, { replace: true, state: location.state ?? null });
-    },
-    [go, location.state],
-  );
-
-  const createNote = useCallback(() => {
-    replaceTo(withSearch(withNote(location.pathname, "new"), location.search));
-  }, [location.pathname, location.search, replaceTo]);
+  // Palette commands replace the palette's own history entry, so running one
+  // closes the palette and Back returns to where it was opened from.
+  const createNote = useCallback(() => openNewNote(REPLACE), [openNewNote]);
 
   const navigate = useCallback(
-    (view: MainView) => {
-      replaceTo(basePath(toBaseView(view)));
-    },
-    [replaceTo],
+    (view: MainView) => openBase(toBaseView(view), null, REPLACE),
+    [openBase],
   );
 
   const selectNotebook = useCallback(
-    (notebookId: string) => {
-      replaceTo(basePath("notebook", notebookId));
-    },
-    [replaceTo],
+    (notebookId: string) => openNotebook(notebookId, REPLACE),
+    [openNotebook],
   );
 
   const openSettings = useCallback(
-    (section: SettingsSection) => {
-      replaceTo(
-        appendOverlay(location.pathname, { kind: "settings", section }),
-      );
-    },
-    [location.pathname, replaceTo],
+    (section: SettingsSection) => openSettingsOverlay(section, REPLACE),
+    [openSettingsOverlay],
   );
 
-  const openShortcutHelp = useCallback(() => {
-    replaceTo(appendOverlay(location.pathname, { kind: "shortcuts" }));
-  }, [location.pathname, replaceTo]);
+  const openShortcutHelp = useCallback(
+    () => openShortcuts(REPLACE),
+    [openShortcuts],
+  );
 
   const openTour = useCallback(() => {
     useUIStore.getState().openTour();
   }, []);
-
-  const clearTagFilter = useCallback(() => {
-    replaceTo(location.pathname);
-  }, [location.pathname, replaceTo]);
 
   const exportBackup = useCallback(() => {
     const state = useNoteStore.getState();
@@ -194,7 +150,7 @@ export const CommandPalette = ({
         selectNotebook,
         openShortcutHelp,
         openTour,
-        clearTagFilter,
+        clearTagFilter: clearTags,
       }),
     [
       t,
@@ -210,7 +166,7 @@ export const CommandPalette = ({
       selectNotebook,
       openShortcutHelp,
       openTour,
-      clearTagFilter,
+      clearTags,
     ],
   );
 
@@ -223,16 +179,7 @@ export const CommandPalette = ({
       ? filteredCommands
       : filteredCommands.slice(0, 5);
 
-  const items = useMemo<PaletteItem[]>(
-    () => [
-      ...visibleCommands.map((command): PaletteItem => ({
-        kind: "command",
-        command,
-      })),
-      ...results.map((result): PaletteItem => ({ kind: "note", result })),
-    ],
-    [visibleCommands, results],
-  );
+  const itemCount = visibleCommands.length + results.length;
 
   const commandGroups = useMemo(() => {
     const groups = new Map<PaletteCommand["group"], PaletteCommand[]>();
@@ -246,7 +193,7 @@ export const CommandPalette = ({
     return [...groups.entries()];
   }, [visibleCommands]);
 
-  const showEmpty = items.length === 0 && !isAwaitingResults;
+  const showEmpty = itemCount === 0 && !isAwaitingResults;
 
   const updateHistory = useCallback((next: string[]) => {
     setRecentSearches(next);
@@ -344,9 +291,10 @@ export const CommandPalette = ({
                     key={command.id}
                     value={`command:${command.id}`}
                     disabled={isDisabled}
-                    className={`search-result command-result${
-                      isDisabled ? " is-disabled" : ""
-                    }`}
+                    className={clsx(
+                      "search-result command-result",
+                      isDisabled && "is-disabled",
+                    )}
                     onSelect={() => runCommand(command)}
                   >
                     <Icon name={command.icon} className="command-icon" />
@@ -374,65 +322,11 @@ export const CommandPalette = ({
           {results.length > 0 && (
             <Command.Group heading={t("commands.notes")}>
               {results.map((result) => (
-                <Command.Item
+                <NoteResultItem
                   key={result.note.id}
-                  value={`note:${result.note.id}`}
-                  className="search-result"
-                  onSelect={() => openResult(result)}
-                >
-                  <div className="search-result-title text-body-large">
-                    {highlight(
-                      result.note.title || t("common.untitled"),
-                      result.titleRanges,
-                    )}
-                  </div>
-                  <div className="search-result-meta text-label-large">
-                    <Icon name="folder" />
-                    {result.notebookName}
-                    {result.note.pinned && (
-                      <Icon
-                        name="push_pin"
-                        label={t("card.pinned")}
-                        title={t("card.pinned")}
-                      />
-                    )}
-                    {result.note.favorite && (
-                      <Icon
-                        name="star"
-                        label={t("card.favorite")}
-                        title={t("card.favorite")}
-                        filled
-                      />
-                    )}
-                  </div>
-                  {result.note.tags.length > 0 && (
-                    <div className="search-result-tags">
-                      {result.note.tags.map((tag) => {
-                        const match = result.tagMatches.find(
-                          (item) =>
-                            item.tag.toLowerCase() === tag.toLowerCase(),
-                        );
-                        return (
-                          <span
-                            key={tag}
-                            className={`tag-chip search-tag-chip${
-                              match ? " active" : ""
-                            }`}
-                          >
-                            <span className="text-label-large">
-                              #{match ? highlight(tag, match.ranges) : tag}
-                            </span>
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {result.snippet && (
-                    <div className="search-result-snippet text-body-small">
-                      {result.snippet}
-                    </div>
-                  )}
-                </Command.Item>
+                  result={result}
+                  onSelect={openResult}
+                />
               ))}
             </Command.Group>
           )}
@@ -449,43 +343,12 @@ export const CommandPalette = ({
           )}
 
           {isIdle && recentSearches.length > 0 && (
-            <div className="search-recent command-recent">
-              <div className="search-recent-header text-label-large">
-                <span>{t("search.recent")}</span>
-                <button
-                  type="button"
-                  className="search-recent-clear"
-                  onClick={() => updateHistory([])}
-                >
-                  {t("search.clearRecent")}
-                </button>
-              </div>
-              <ul className="search-recent-list">
-                {recentSearches.map((recent) => (
-                  <li key={recent} className="search-recent-item">
-                    <button
-                      type="button"
-                      className="search-recent-query"
-                      onClick={() => applyRecentSearch(recent)}
-                    >
-                      <Icon name="history" />
-                      <span>{recent}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="search-recent-remove"
-                      aria-label={t("search.removeRecent", {
-                        query: recent,
-                      })}
-                      title={t("search.removeRecent", { query: recent })}
-                      onClick={() => removeRecent(recent)}
-                    >
-                      <Icon name="close" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <RecentSearches
+              searches={recentSearches}
+              onApply={applyRecentSearch}
+              onRemove={removeRecent}
+              onClear={() => updateHistory([])}
+            />
           )}
         </Command.List>
 
@@ -497,7 +360,7 @@ export const CommandPalette = ({
                 ? isIndexing
                   ? t("search.indexing")
                   : t("search.searching")
-                : t("search.resultCount", { count: items.length })}
+                : t("search.resultCount", { count: itemCount })}
           </div>
         )}
       </Command>

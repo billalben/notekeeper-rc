@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
 import type { Notebook } from "@/shared/types";
 import { Icon } from "@/shared/ui/Icon";
@@ -90,7 +91,7 @@ export const NoteEditorHeader = ({
         )}
         <button
           type="button"
-          className={`note-icon-btn${copied ? " is-copied" : ""}`}
+          className={clsx("note-icon-btn", copied && "is-copied")}
           aria-label={copied ? t("editor.copied") : t("editor.copyNote")}
           title={copied ? t("editor.copied") : t("editor.copyNote")}
           onClick={onCopy}
