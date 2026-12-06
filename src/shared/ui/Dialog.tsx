@@ -11,6 +11,11 @@ type DialogContentProps = Omit<
 interface DialogProps {
   children: ReactNode;
   open?: boolean;
+  /**
+   * Radix modal mode: traps focus and blocks pointer events outside the
+   * content. Turn it off while another layer (the tour) must stay usable.
+   */
+  modal?: boolean;
   onOpenChange?: (open: boolean) => void;
   contentClassName?: string;
   overlayClassName?: string;
@@ -28,6 +33,7 @@ interface DialogProps {
 export const Dialog = ({
   children,
   open = true,
+  modal = true,
   onOpenChange,
   contentClassName,
   overlayClassName = "overlay modal-overlay",
@@ -59,7 +65,7 @@ export const Dialog = ({
   );
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} modal={modal} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         {showOverlay && (
           <DialogPrimitive.Overlay className={overlayClassName} />

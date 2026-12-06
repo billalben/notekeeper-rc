@@ -11,7 +11,6 @@ import { useLocation } from "react-router";
 import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
 import { copyText } from "@/shared/lib/clipboard";
 import { downloadFile, MIME_MARKDOWN, slugify } from "@/shared/lib/export";
-import { useFocusTrap } from "@/shared/hooks/useFocusTrap";
 import { isOverlayPath } from "@/shared/lib/workspacePaths";
 import { toast } from "@/shared/stores/useToastStore";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
@@ -19,6 +18,7 @@ import { useSettingsStore } from "@/shared/stores/useSettingsStore";
 import { useUIStore } from "@/shared/stores/useUIStore";
 import type { Note, NoteRevision, Notebook } from "@/shared/types";
 import { ConfirmModal } from "@/shared/ui/ConfirmModal";
+import { Dialog, DialogTitle } from "@/shared/ui/Dialog";
 import { Icon } from "@/shared/ui/Icon";
 import { useAutoSave } from "../hooks/useAutoSave";
 import { useMarkdownEditing } from "../hooks/useMarkdownEditing";
@@ -99,7 +99,6 @@ export const NoteEditor = ({
   const isFullscreen = isModal && presentation === "full";
 
   const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const copyTimerRef = useRef<number | null>(null);
   const initialIsNewRef = useRef(isNew);
@@ -170,13 +169,14 @@ export const NoteEditor = ({
     toast.info(t("toasts.noteUpdatedElsewhere"));
   }, [adoptedExternalAt, t]);
 
-  useFocusTrap(dialogRef, isModal && !isConfirmingClose && !isTourOpen);
-
-  useEffect(() => {
-    if (!isModal || isTourOpen) return;
+  // Radix calls this once the portalled content is mounted, which is the
+  // first moment the title and body fields exist.
+  const focusInitialField = (event: Event) => {
+    event.preventDefault();
+    if (isTourOpen) return;
     if (initialIsNewRef.current) titleRef.current?.focus();
     else bodyRef.current?.focus();
-  }, [isModal, isTourOpen, bodyRef]);
+  };
 
   useEffect(
     () => () => {
@@ -329,7 +329,6 @@ export const NoteEditor = ({
 
   const dialog = (
     <div
-      ref={dialogRef}
       className={`note-dialog${
         isFullscreen
           ? " is-fullscreen"
@@ -337,9 +336,7 @@ export const NoteEditor = ({
             ? " is-expanded"
             : ""
       }${isModal ? "" : " is-inline"}`}
-      role={isModal ? "dialog" : undefined}
-      aria-modal={isModal ? "true" : undefined}
-      aria-labelledby={titleId}
+      aria-labelledby={isModal ? undefined : titleId}
     >
       <NoteEditorHeader
         notebooks={notebooks}
@@ -447,14 +444,30 @@ export const NoteEditor = ({
   return (
     <>
       {isModal ? (
-        <div
-          className={`note-overlay${isFullscreen ? " is-fullscreen" : ""}`}
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) requestClose();
+        // The full-screen `.note-overlay` is the dialog content itself, so a
+        // click on its backdrop area is handled here rather than by Radix.
+        // While the tour runs, the dialog stays non-modal so the tour's
+        // tooltip remains focusable and clickable.
+        <Dialog
+          showOverlay={false}
+          modal={!isTourOpen}
+          contentClassName={`note-overlay${isFullscreen ? " is-fullscreen" : ""}`}
+          contentProps={{
+            "aria-describedby": undefined,
+            onMouseDown: (event) => {
+              if (event.target === event.currentTarget) requestClose();
+            },
+            onOpenAutoFocus: focusInitialField,
+            onInteractOutside: (event) => {
+              if (isTourOpen) event.preventDefault();
+            },
           }}
         >
+          <DialogTitle className="visually-hidden">
+            {title || t("common.untitledNote")}
+          </DialogTitle>
           {dialog}
-        </div>
+        </Dialog>
       ) : (
         dialog
       )}

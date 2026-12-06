@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import i18n from "@/app/i18n";
@@ -193,5 +193,41 @@ describe("NoteEditor save flow", () => {
     );
 
     expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("NoteEditor modal shell", () => {
+  it("renders as a dialog named after the note", () => {
+    renderEditor();
+
+    expect(
+      screen.getByRole("dialog", { name: "Original title" }),
+    ).toBeInTheDocument();
+  });
+
+  it("focuses the body when opening an existing note", async () => {
+    renderEditor();
+    await waitFor(() => expect(bodyField()).toHaveFocus());
+  });
+
+  it("focuses the title when drafting a new note", async () => {
+    renderEditor({ noteId: undefined, title: "", text: "", isNew: true });
+    await waitFor(() => expect(titleField()).toHaveFocus());
+  });
+
+  it("closes when the backdrop is pressed", () => {
+    const { props } = renderEditor();
+
+    fireEvent.mouseDown(screen.getByRole("dialog", { name: "Original title" }));
+
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores presses inside the editor card", () => {
+    const { props } = renderEditor();
+
+    fireEvent.mouseDown(bodyField());
+
+    expect(props.onClose).not.toHaveBeenCalled();
   });
 });
