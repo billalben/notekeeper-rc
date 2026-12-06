@@ -1,16 +1,7 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ClipboardEvent as ReactClipboardEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { useActionHotkey } from "@/shared/hooks/useActionHotkey";
-import { copyText } from "@/shared/lib/clipboard";
-import { downloadFile, MIME_MARKDOWN, slugify } from "@/shared/lib/export";
 import { isOverlayPath } from "@/shared/lib/workspacePaths";
 import { toast } from "@/shared/stores/useToastStore";
 import { useNoteStore } from "@/shared/stores/useNoteStore";
@@ -19,11 +10,12 @@ import { useUIStore } from "@/shared/stores/useUIStore";
 import type { Note, NoteRevision, Notebook } from "@/shared/types";
 import { ConfirmModal } from "@/shared/ui/ConfirmModal";
 import { Dialog, DialogTitle } from "@/shared/ui/Dialog";
-import { Icon } from "@/shared/ui/Icon";
 import { useAutoSave } from "../hooks/useAutoSave";
 import { useMarkdownEditing } from "../hooks/useMarkdownEditing";
+import { useNoteEditorActions } from "../hooks/useNoteEditorActions";
 import { useNoteDraft } from "../hooks/useNoteDraft";
 import type { NoteSaveInput } from "../types";
+import { NoteConflictBanner } from "./note-editor/NoteConflictBanner";
 import { NoteEditorBody } from "./note-editor/NoteEditorBody";
 import { NoteEditorFooter } from "./note-editor/NoteEditorFooter";
 import { NoteEditorHeader } from "./note-editor/NoteEditorHeader";
@@ -86,7 +78,6 @@ export const NoteEditor = ({
   const [isConfirmingClose, setIsConfirmingClose] = useState(false);
   const [isConfirmingReload, setIsConfirmingReload] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const autosave = useSettingsStore((state) => state.editor.autosave);
   const showWordCount = useSettingsStore((state) => state.editor.showWordCount);
@@ -100,7 +91,6 @@ export const NoteEditor = ({
 
   const titleId = useId();
   const titleRef = useRef<HTMLInputElement>(null);
-  const copyTimerRef = useRef<number | null>(null);
   const initialIsNewRef = useRef(isNew);
 
   const {
@@ -143,6 +133,13 @@ export const NoteEditor = ({
   });
 
   const { bodyRef, handleFormat } = useMarkdownEditing({ text, setText });
+  const {
+    copied,
+    handleCopy,
+    handleDownload,
+    handleTitlePaste,
+    handleTitleKeyDown,
+  } = useNoteEditorActions({ title, text, setTitle, setText, bodyRef });
 
   const revisions = useNoteStore(
     (state) => state.revisions[draftNoteId ?? ""] ?? EMPTY_REVISIONS,
@@ -177,15 +174,6 @@ export const NoteEditor = ({
     if (initialIsNewRef.current) titleRef.current?.focus();
     else bodyRef.current?.focus();
   };
-
-  useEffect(
-    () => () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-    },
-    [],
-  );
 
   const handleModeChange = (next: EditorMode) => {
     setMode(next);
@@ -236,53 +224,6 @@ export const NoteEditor = ({
       return;
     }
     onClose();
-  };
-
-  const handleDownload = () => {
-    try {
-      const filename = `${slugify(title) || "note"}.md`;
-      downloadFile(
-        filename,
-        `# ${title || t("common.untitledNote")}\n\n${text}`,
-        MIME_MARKDOWN,
-      );
-    } catch {
-      toast.error(t("toasts.exportNoteFailed"));
-    }
-  };
-
-  const handleCopy = async () => {
-    const content = title.trim() ? `${title}\n\n${text}` : text;
-    const succeeded = await copyText(content);
-    if (succeeded) {
-      toast.success(t("toasts.copyNoteSuccess"));
-      setCopied(true);
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1500);
-    } else {
-      toast.error(t("toasts.copyNoteFailed"));
-    }
-  };
-
-  const handleTitlePaste = (event: ReactClipboardEvent<HTMLInputElement>) => {
-    if (title.trim() || text.trim()) return;
-    const pasted = event.clipboardData?.getData("text/plain") ?? "";
-    const normalized = pasted.replace(/\r\n?/g, "\n");
-    const splitAt = normalized.indexOf("\n\n");
-    if (splitAt === -1) return;
-    event.preventDefault();
-    setTitle(normalized.slice(0, splitAt).trim());
-    setText(normalized.slice(splitAt + 2).replace(/^\n+/, ""));
-    requestAnimationFrame(() => bodyRef.current?.focus());
-  };
-
-  const handleTitleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      bodyRef.current?.focus();
-    }
   };
 
   useActionHotkey(
@@ -372,33 +313,10 @@ export const NoteEditor = ({
       />
 
       {hasExternalConflict && (
-        <div className="note-conflict" role="alert">
-          <Icon name="sync_problem" />
-          <div className="note-conflict-text">
-            <span className="text-label-large">
-              {t("editor.conflictTitle")}
-            </span>
-            <span className="text-body-small">
-              {t("editor.conflictDescription")}
-            </span>
-          </div>
-          <div className="note-conflict-actions">
-            <button
-              type="button"
-              className="note-btn is-ghost"
-              onClick={() => setIsConfirmingReload(true)}
-            >
-              {t("editor.conflictReload")}
-            </button>
-            <button
-              type="button"
-              className="note-btn is-primary"
-              onClick={keepLocalVersion}
-            >
-              {t("editor.conflictKeepMine")}
-            </button>
-          </div>
-        </div>
+        <NoteConflictBanner
+          onReload={() => setIsConfirmingReload(true)}
+          onKeepMine={keepLocalVersion}
+        />
       )}
 
       {isHistoryOpen ? (

@@ -231,3 +231,58 @@ describe("NoteEditor modal shell", () => {
     expect(props.onClose).not.toHaveBeenCalled();
   });
 });
+
+describe("NoteEditor actions", () => {
+  it("splits a pasted 'title, blank line, body' across both fields", async () => {
+    renderEditor({ noteId: undefined, title: "", text: "", isNew: true });
+
+    fireEvent.paste(titleField(), {
+      clipboardData: {
+        getData: () => "Shopping list\r\n\r\nMilk\nEggs",
+      },
+    });
+
+    expect(titleField()).toHaveValue("Shopping list");
+    expect(bodyField()).toHaveValue("Milk\nEggs");
+  });
+
+  it("leaves a paste alone once the note has content", () => {
+    renderEditor();
+
+    const notPrevented = fireEvent.paste(titleField(), {
+      clipboardData: { getData: () => "A\n\nB" },
+    });
+
+    expect(notPrevented).toBe(true);
+    expect(titleField()).toHaveValue("Original title");
+  });
+
+  it("moves to the body when Enter is pressed in the title", async () => {
+    const user = userEvent.setup();
+    renderEditor();
+
+    await user.click(titleField());
+    await user.keyboard("{Enter}");
+
+    expect(bodyField()).toHaveFocus();
+    expect(titleField()).toHaveValue("Original title");
+  });
+
+  it("copies the title and body and shows copied feedback", async () => {
+    const user = userEvent.setup();
+    const writeText = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockResolvedValue();
+    renderEditor();
+
+    await user.click(
+      screen.getByRole("button", { name: i18n.t("editor.copyNote") }),
+    );
+
+    expect(writeText).toHaveBeenCalledWith("Original title\n\nOriginal body");
+    expect(
+      await screen.findByRole("button", { name: i18n.t("editor.copied") }),
+    ).toBeInTheDocument();
+    writeText.mockRestore();
+  });
+});
