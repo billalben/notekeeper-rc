@@ -127,12 +127,16 @@ const noteToMarkdown = (
 };
 
 export const slugify = (value: string): string =>
-  value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
+  (
+    value
+      .toLowerCase()
+      .normalize()
+      .match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu) ?? []
+  )
+    .join("-")
+    .slice(0, 60)
+    // Truncation can leave a separator or the first half of a surrogate pair.
+    .replace(/[-\uD800-\uDBFF]+$/u, "");
 
 /** Local `YYYY-MM-DD` stamp for descriptive, dated filenames. */
 const dateStamp = (date: Date = new Date()): string => {
